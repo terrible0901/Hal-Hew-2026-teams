@@ -19,17 +19,6 @@ import {
 
 
 
-import {
-
-
-  countDescriptionCharacters,
-
-  isValidArtworkDescription,
-
-} from "../features/auction-policy.js";
-
-
-
 import { createDrawingSaveDialog } from "../common/image-save-dialog.js";
 
 
@@ -118,6 +107,11 @@ try {
 
 
 
+const preview = document.querySelector("#complete-image");
+if (preview.dataset.source) {
+  image = preview.dataset.source;
+  theme = ({domae:"doumae", chara:"character"})[preview.dataset.theme] || preview.dataset.theme;
+}
 const selectedTheme = getDrawingTheme(theme);
 
 
@@ -155,7 +149,7 @@ createDrawingSaveDialog({
 
 
 
-  getImage: () => image,
+  getImage: () => preview.dataset.original || image,
 
 
 
@@ -168,24 +162,14 @@ createDrawingSaveDialog({
 
 function updateDescriptionCount() {
 
-  const count = countDescriptionCharacters(descriptionInput.value.trim());
-
-
-
+  // Python strips Unicode whitespace and counts code points, including emoji joiners.
+  const text = descriptionInput.value.replace(/^[\p{White_Space}\u001c-\u001f]+|[\p{White_Space}\u001c-\u001f]+$/gu, "");
+  const count = Array.from(text).length;
+  const invalid = count > 100;
   descriptionCount.textContent = count + " / 100字";
-
-
-
-  const invalid = !isValidArtworkDescription(descriptionInput.value);
-
-
-
   descriptionCount.classList.toggle("is-invalid", invalid);
-
-
-
   descriptionInput.setAttribute("aria-invalid", String(invalid));
-
+  descriptionInput.setCustomValidity(invalid ? "作品説明は100字以内で入力してください。" : "");
 }
 
 
@@ -199,4 +183,23 @@ updateDescriptionCount();
 
 
 
-document.querySelector("#complete-publish").addEventListener("submit", (event) => event.preventDefault());
+const form = document.querySelector("#complete-publish");
+const publish = document.querySelector("#complete-publish-button");
+publish.disabled = form.dataset.ready !== "1";
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!form.reportValidity() || publish.disabled) return;
+  publish.disabled = true;
+  try {
+    // Send textarea line breaks as LF so each newline counts once on both sides.
+    const fields = new URLSearchParams(new FormData(form));
+    fields.set("price", String(form.elements.price.valueAsNumber));
+    const response = await fetch(form.action, {method: "POST", body: fields});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    location.assign(result.redirect);
+  } catch (error) {
+    setError(error.message || "出品できませんでした。もう一度お試しください。");
+    publish.disabled = false;
+  }
+});
