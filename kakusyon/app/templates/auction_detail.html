@@ -197,7 +197,7 @@
           <div class="related-grid" id="related-artworks" data-src="{{ url_for('index', view='related', exclude=request.args.get('id')) }}"></div>
           <p id="related-status" role="status"></p>
         </section>
-        <script defer src="{{ url_for('static', filename='js/artwork-detail.js') }}"></script>
+        <script type="module" src="{{ url_for('static', filename='js/artwork-detail.js') }}"></script>
         {% endif %}
       </div>
     </main>
