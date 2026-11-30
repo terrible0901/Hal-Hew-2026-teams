@@ -38,7 +38,10 @@
         </dialog>
     </section>
     <script defer src="{{ url_for('static', filename='js/advertisements.js') }}"></script>
-    {% set duration = request.args.get('duration', '') %}
+    {% set search_result = visible_cards(search_result) %}
+    {% set duration_keys = {'short':'30', 'mid':'60', 'long':'3600'} %}
+    {% set requested = request.args.get('duration', '') %}
+    {% set duration = duration_keys.get(requested, requested) %}
     {% set visible_artworks = (search_result | selectattr('draw_time', 'equalto', duration) | list)
         if duration in ('10', '30', '60', '300', '3600') else search_result %}
     <section aria-labelledby="catalog-title">

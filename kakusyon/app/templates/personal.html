@@ -1,5 +1,5 @@
 {% extends 'layout.html' %}
-{% set page_title = {'notifications':'お知らせ','wallet':'ポイント履歴','profile':'プロフィール設定','won':'落札した作品','drafts':'保存した下書き','favorites':'お気に入り'}[view] %}
+{% set page_title = {'notifications':'お知らせ','wallet':'ポイント履歴','profile':'プロフィール設定','won':'落札した作品','favorites':'お気に入り'}[view] %}
 {% set account_view = view %}
 {% set account_class = 'account-coins-page' if view=='wallet' else 'account-identity-page' if view=='profile' else 'account-trades-page' %}
 {% block page_styles %}
@@ -16,18 +16,18 @@
     <h1>{{ page_title }}</h1><a href="{{ url_for('index',view='mypage') }}">マイページへ戻る</a>
   </div>
   {% if view in ('favorites','won') %}
-    {% if search_result %}
-    <div class="trade-gallery-count">{{ search_result|length }}作品</div>
-    <div class="trade-cards">{% for item in search_result %}
+    {% if gallery %}
+    <div class="trade-gallery-count">{{ gallery|length }}作品</div>
+    <div class="trade-cards">{% for item in gallery %}
       <article class="account-card trade-card">
         <a class="trade-card-link" href="{{ url_for('item_detail',id=item.id) }}">
           <div class="trade-card-image artwork-watermark"><img src="{{ url_for('get_drawing',filename=item.image_path) }}" alt=""></div>
           <h3>{{ item.title }}</h3>
         </a>
         {% if view == 'favorites' %}
-        <form action="{{ url_for('favorite') }}" method="post" data-remove-favorite>
+        <form action="{{ url_for('remove_favorite') }}" method="post" data-remove-favorite>
           <input type="hidden" name="art_id" value="{{ item.id }}">
-          <input type="hidden" name="action" value="remove">
+          <input type="hidden" name="from_list" value="1">
           <button class="trade-card-favorite" aria-label="「{{ item.title }}」をお気に入りから外す" aria-pressed="true">♥</button>
         </form>
         {% endif %}
@@ -72,10 +72,6 @@
       </article>{% endfor %}
     </div><p class="account-card account-empty" id="period-empty" role="status" hidden>この期間の利用履歴はありません。</p>
     {% else %}<p class="account-card account-empty">利用履歴はありません。</p>{% endif %}
-  {% elif view == 'drafts' %}
-    <div class="artwork-grid">{% for item in drafts %}<a class="artwork-card" href="{{ url_for('complete',drawing=item.drawing_id) }}">
-      <img class="artwork-card-image" src="{{ url_for('get_drawing',filename=item.image_path) }}" alt=""><strong>{{ item.title }}</strong> 出品設定へ</a>
-    {% else %}<p>保存した下書きはありません。</p>{% endfor %}</div>
   {% elif profile_saved %}
     <section class="identity-card identity-result" aria-labelledby="profile-result">
       <span class="identity-result-icon" aria-hidden="true">✓</span>
@@ -87,7 +83,6 @@
     <section class="identity-card identity-profile">
       <div class="mypage-profile-person"><span class="account-avatar">{{ disp_name[:1] }}</span><p>@{{ username }}</p></div>
     <form class="auth-form" action="{{ url_for('profile') }}" method="post"><label>表示名<input name="display_name" required maxlength="50" value="{{ disp_name }}"></label><button class="button primary">変更を保存</button></form></section>
-    <section class="identity-card identity-auth"><h2>復旧コード</h2><form class="auth-form" action="{{ url_for('reissue') }}" method="post"><label>現在のパスワード<input type="password" autocomplete="current-password" name="password" required></label><button class="button">復旧コードを再発行</button></form></section>
   {% endif %}
 </section>
 {% if view in ('favorites','wallet') %}<script defer src="{{ url_for('static', filename='js/account-lists.js') }}"></script>{% endif %}

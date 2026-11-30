@@ -295,7 +295,7 @@ startButton.addEventListener("click", () => {
 
   const query = new URLSearchParams({
 
-    time: String(seconds),
+    time: {30: "short", 60: "mid"}[seconds] ?? String(seconds),
 
 
 
@@ -309,7 +309,7 @@ startButton.addEventListener("click", () => {
 
 
 
-  window.location.href = `/draw/start?${query}`;
+  window.location.href = `/draw/canvas?${query}`;
 
 });
 

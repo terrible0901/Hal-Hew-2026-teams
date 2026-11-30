@@ -20,7 +20,7 @@
             </div>
         </div>
     </a>
-    <form method="post" action="{{ url_for('favorite') }}">
+    <form method="{{ 'post' if session.get('user_id') else 'get' }}" action="{{ url_for('remove_favorite' if artwork.favorite else 'favorite') if session.get('user_id') else url_for('login_page') }}">
         <input type="hidden" name="art_id" value="{{ artwork.id }}">
         <input type="hidden" name="action" value="{{ 'remove' if artwork.favorite else 'add' }}">
         <button class="mobile-favorite" type="submit" aria-label="お気に入りを変更" aria-pressed="{{ 'true' if artwork.favorite else 'false' }}">

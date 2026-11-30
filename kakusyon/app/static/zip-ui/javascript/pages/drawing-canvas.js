@@ -374,15 +374,28 @@ export async function initDrawingPage() {
 
 
 
-  const cache = await openDrawingCache(document.body.dataset.drawing).catch(() => null);
+  // Keep the key and timer with this history entry so a reload resumes the same drawing.
+  const drawing = history.state?.drawing || {
+    id: Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join(""),
+    start: Date.now() + 4000,
+  };
+  history.replaceState({...history.state, drawing}, "");
+  const params = new URLSearchParams(location.search);
+  const cache = await openDrawingCache(drawing.id).catch(() => null);
   if (cache) {
     const saved = await cache.read().catch(() => null);
     if (saved) engine.restoreCheckpoint(saved);
   }
   let savePending = false;
   let writesInFlight = 0;
+  const cacheStatus = element("drawing-cache-status");
+  const savingText = "この端末に一時保存中…";
+  if (!cache) cacheStatus.textContent = "この端末では途中状態を保存できません。";
   window.addEventListener("beforeunload", event => {
-    if (writesInFlight && !frozen) event.preventDefault();
+    if ((savePending || writesInFlight) && !frozen) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
   });
   function checkpoint() {
     if (!cache || savePending || frozen) return;
@@ -390,23 +403,27 @@ export async function initDrawingPage() {
     queueMicrotask(() => {
       savePending = false;
       writesInFlight++;
+      cacheStatus.textContent = savingText;
       cache.write(engine.checkpoint()).catch(() => {
-        element("drawing-cache-status").textContent = "この端末では途中状態を保存できません。";
-      }).finally(() => { writesInFlight--; });
+        cacheStatus.textContent = "この端末では途中状態を保存できません。";
+      }).finally(() => {
+        writesInFlight--;
+        if (!writesInFlight && cacheStatus.textContent === savingText) cacheStatus.textContent = "";
+      });
     });
   }
 
 
 
-  const duration = getDrawingDuration(Number(document.body.dataset.seconds)) ?? 60;
+  const duration = {short: 30, mid: 60, long: 3600}[params.get("time")] ?? getDrawingDuration(Number(params.get("time"))) ?? 60;
 
 
 
-  const theme = getDrawingTheme({chara: "character", domae: "doumae"}[document.body.dataset.theme] ?? document.body.dataset.theme);
+  const theme = getDrawingTheme({chara: "character", domae: "doumae"}[params.get("theme")] ?? params.get("theme"));
 
 
 
-  const pro = document.body.dataset.mode === "pro";
+  const pro = params.get("mode") === "pro";
 
 
 
@@ -510,7 +527,7 @@ export async function initDrawingPage() {
 
 
 
-  const startsAt = Number(document.body.dataset.startsAt);
+  const startsAt = drawing.start;
 
 
 
@@ -2401,28 +2418,8 @@ export async function initDrawingPage() {
 
 
 
-  let frozen = null;
+  let frozen = false;
   let saving = false;
-  const png = surface => new Promise((resolve, reject) =>
-    surface.toBlob(blob => blob ? resolve(blob) : reject(new Error("PNGを作成できませんでした。")), "image/png"));
-
-  async function freezeDrawing() {
-    finishStroke();
-    engine.commitLayerOpacity();
-    engine.compose();
-    const data = new FormData();
-    data.append("drawing", document.body.dataset.drawing);
-    data.append("metadata", JSON.stringify(engine.getLayerInfo()));
-    const image = await png(canvas);
-    data.append("image", image, "drawing.png");
-    for (const layer of engine.layers) {
-      const surface = document.createElement("canvas");
-      surface.width = surface.height = canvas.width;
-      engine.renderLayerTo(layer, surface.getContext("2d"));
-      data.append("layer", await png(surface), "layer.png");
-    }
-    return data;
-  }
 
   async function complete() {
     if (saving) return;
@@ -2430,27 +2427,21 @@ export async function initDrawingPage() {
     const button = element("confirm-finish");
     button.disabled = true;
     try {
-      frozen ??= freezeDrawing();
-      const data = await frozen;
-      const signed = document.body.dataset.signed === "1";
-      if (signed) {
-        const freeze = await fetch("/draw/freeze", {method:"POST", body:new URLSearchParams({drawing:document.body.dataset.drawing})});
-        if (!freeze.ok) throw new Error("完成状態を記録できません。再度保存してください。");
-        const response = await fetch("/draw/save", {method:"POST", body:data});
-        if (!response.ok) {
-          const detail = await response.json().catch(() => ({}));
-          throw new Error(detail.error || "通信に失敗しました。もう一度保存してください。");
-        }
-      } else {
-        sessionStorage.setItem(storageKeys.lastDrawing, canvas.toDataURL("image/png"));
-        sessionStorage.setItem(storageKeys.lastTheme, theme.id);
-      }
+      finishStroke();
+      engine.commitLayerOpacity();
+      engine.compose();
+      frozen = true;
+      const image = canvas.toDataURL("image/png");
+      sessionStorage.setItem(storageKeys.lastDrawing, image);
+      sessionStorage.setItem(draftCreationStorageKey, encodeDraftCreation(image, new Date().toISOString()));
+      sessionStorage.setItem(storageKeys.lastDrawingDuration, encodeDraftDuration(image, duration));
+      sessionStorage.setItem(storageKeys.lastTheme, theme.id);
       if (cache) await cache.clear().catch(() => {});
-      window.location.assign("/draw/complete?drawing=" + document.body.dataset.drawing);
+      location.replace("/draw/complete");
     } catch (error) {
       const message = element("drawing-save-error");
       message.hidden = false;
-      message.textContent = error.message + " ";
+      message.textContent = "画像を一時保存できませんでした。";
       const link = document.createElement("a");
       link.href = canvas.toDataURL("image/png");
       link.download = "drawing.png";
@@ -2464,7 +2455,7 @@ export async function initDrawingPage() {
 
   function tick() {
 
-    const next = drawingClock(Number(document.body.dataset.finished) ? startsAt + duration * 1000 : Date.now(), startsAt, duration);
+    const next = drawingClock(Date.now(), startsAt, duration);
 
 
 
@@ -2530,9 +2521,9 @@ export async function initDrawingPage() {
 
 
 
-    if (clock.remaining === 0 && dialogKind !== "finish") {
-      openDialog("finish");
-      if (!frozen) complete();
+    if (clock.remaining === 0 && !frozen) {
+      if (dialogKind !== "finish") openDialog("finish");
+      complete();
     }
 
 

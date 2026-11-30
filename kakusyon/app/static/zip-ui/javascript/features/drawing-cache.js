@@ -11,6 +11,7 @@ export function openDrawingCache(id) {
           const request = operation(tx.objectStore("drawings"));
           tx.oncomplete = () => done(request.result);
           tx.onabort = () => fail(tx.error);
+          if (mode === "readwrite") tx.commit?.();
         });
       }
       resolve({

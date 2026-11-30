@@ -19,6 +19,10 @@ import {
 
 
 
+
+
+
+
 import { createDrawingSaveDialog } from "../common/image-save-dialog.js";
 
 
@@ -107,11 +111,6 @@ try {
 
 
 
-const preview = document.querySelector("#complete-image");
-if (preview.dataset.source) {
-  image = preview.dataset.source;
-  theme = ({domae:"doumae", chara:"character"})[preview.dataset.theme] || preview.dataset.theme;
-}
 const selectedTheme = getDrawingTheme(theme);
 
 
@@ -149,7 +148,7 @@ createDrawingSaveDialog({
 
 
 
-  getImage: () => preview.dataset.original || image,
+  getImage: () => image,
 
 
 
@@ -183,23 +182,4 @@ updateDescriptionCount();
 
 
 
-const form = document.querySelector("#complete-publish");
-const publish = document.querySelector("#complete-publish-button");
-publish.disabled = form.dataset.ready !== "1";
-form.addEventListener("submit", async event => {
-  event.preventDefault();
-  if (!form.reportValidity() || publish.disabled) return;
-  publish.disabled = true;
-  try {
-    // Send textarea line breaks as LF so each newline counts once on both sides.
-    const fields = new URLSearchParams(new FormData(form));
-    fields.set("price", String(form.elements.price.valueAsNumber));
-    const response = await fetch(form.action, {method: "POST", body: fields});
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error);
-    location.assign(result.redirect);
-  } catch (error) {
-    setError(error.message || "出品できませんでした。もう一度お試しください。");
-    publish.disabled = false;
-  }
-});
+document.querySelector("#complete-publish").addEventListener("submit", (event) => event.preventDefault());

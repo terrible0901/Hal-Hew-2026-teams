@@ -17,7 +17,7 @@
       src="/static/zip-ui/javascript/pages/drawing-canvas.js"
     ></script>
   </head>
-  <body data-starts-at="{{ draw.start }}" data-seconds="{{ draw.seconds }}" data-finished="{{ draw.finished or 0 }}" data-theme="{{ draw.theme }}" data-mode="{{ draw.mode }}" data-signed="{{ 1 if session.get('user_id') else 0 }}" data-drawing="{{ draw.id }}">
+  <body>
 
     <main
       id="drawing-shell"
