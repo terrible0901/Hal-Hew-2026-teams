@@ -48,11 +48,12 @@ def post_bid():
     art_id = request.form.get('art_id')
     bid_amount = request.form.get('bid_amount')
     user_id = session.get('user_id')
+
     query = 'INSERT INTO bids (auction_id,bidder_id,bid_amount) VALUES (%s,%s,%s)'
     params = (art_id,user_id,bid_amount)
+
     conn = connect_sql()
     cursor = conn.cursor()
-    cursor.execute('SELECT from auctions')
     cursor.execute(query,params)
     conn.commit()
     cursor.close()
