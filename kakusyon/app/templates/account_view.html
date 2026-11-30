@@ -12,9 +12,10 @@
     {% set won_bids = [] %}
     {% set ended_bids = [] %}
     {% for bid in user_bids|default([])|unique(attribute='auction_id') %}
-        {% if bid.status == "active" and bid.remaining_time is not none and bid.remaining_time.total_seconds() > 0 %}
+        {% set outcome = bid_outcomes.get(bid.auction_id, {}) %}
+        {% if outcome.status == "active" and bid.remaining_time is not none and bid.remaining_time.total_seconds() > 0 %}
             {% set _ = active_bids.append(bid) %}
-        {% elif bid.status == 'ended' and bid.winner_id == session.user_id %}
+        {% elif outcome.status == 'ended' and outcome.winner_id == session.user_id %}
             {% set _ = won_bids.append(bid) %}
         {% else %}
             {% set _ = ended_bids.append(bid) %}

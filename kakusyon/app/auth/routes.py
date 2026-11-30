@@ -99,3 +99,29 @@ def login_page():
 def signup_page():
     return render_template('signup.html')
         
+
+
+# 追記（マイページ）: 元の登録・ログイン処理とは独立して、表示名の更新とログアウトを受け付ける。
+from app.common import account_cursor
+
+
+@app.post("/profile")
+def profile():
+    user = session.get("user_id")
+    if not user:
+        return redirect(url_for("login_page"))
+    name = request.form.get("display_name", "").strip()
+    if 1 <= len(name) <= 50:
+        with account_cursor() as cur:
+            cur.execute("UPDATE users SET disp_name=%s WHERE id=%s", (name, user))
+        session["disp_name"] = name
+        flash("表示名を変更しました。", "success")
+    else:
+        flash("表示名は1〜50文字で入力してください。", "error")
+    return redirect(url_for("index", view="profile"))
+
+
+@app.post("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("index"))

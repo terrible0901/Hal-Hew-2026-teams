@@ -18,3 +18,17 @@ def connect_sql() :
         password = "",
         database = "hew"
     )
+
+# 追記（マイページのDB操作）: 元の connect_sql を使い、追加画面の接続・確定・後片付けを共通にする。
+from contextlib import contextmanager
+
+
+@contextmanager
+def account_cursor():
+    with connect_sql() as conn, conn.cursor(dictionary=True) as cursor:
+        try:
+            yield cursor
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise

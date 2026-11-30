@@ -55,6 +55,7 @@
         {% if not result %}hidden{% endif %}
       >
         {% if result %}
+        {% set result = dict(result, **auction_info) %}
         {% set category = {'free':'free','vehicle':'乗り物','animal':'動物','insect':'昆虫','plant':'植物','food':'食べ物','chara':'キャラクター','domae':'堂前和希'}.get(result.category, result.category) %}
         <nav
           class="artwork-breadcrumb"
@@ -66,9 +67,9 @@
         </nav>
         <section class="artwork-main-panel">
           <div class="artwork-image-panel">
-            <div class="artwork-image-frame artwork-watermark">
+            <div class="artwork-museum-frame artwork-watermark">
               <img
-                id="artwork-image"
+                id="artwork-image" data-original-size="{{ 1024 if result.has_files else '' }}"
                 {% if result.image_path %}src="{{ url_for('get_drawing', filename=result.image_path) }}"{% else %}hidden{% endif %}
                 alt="{{ result.title }}"
 
@@ -116,10 +117,10 @@
 
                   <div
                     class="auction-time"
-                    data-auction-deadline
+                    data-auction-deadline data-state-url="{{ url_for('auction_state',auction=result.auction_id) if result.auction_status == 'active' }}" data-initial-state="{{ result.auction_status }}"
                   >
                     <span>◷ 終了まで</span
-                    ><strong data-auction-time>{% if result.remaining_time is not none and result.remaining_time.total_seconds is defined and result.remaining_time.total_seconds() <= 0 %}終了・結果確定待ち{% else %}{{ result.remaining_time if result.remaining_time is not none else "—" }}{% endif %}</strong>
+                    ><strong data-auction-time>{% if result.auction_status == 'cancelled' %}取消済み{% elif result.auction_status == 'ended' %}{{ '落札確定' if result.winner_id else '未落札' }}{% else %}{{ result.remaining_time if result.remaining_time is not none else "—" }}{% endif %}</strong>
                   </div>
                 </div>
               </div>
@@ -128,11 +129,17 @@
                 <h2>作品について</h2>
                 <p id="artwork-description">{{ result.description or "特になし" }}</p>
               </article>
-              <div data-bid-form>
+              {% set feedback = get_flashed_messages(with_categories=true) %}
+              {% if result.auction_status == 'active' and result.remaining_time and result.remaining_time.total_seconds() > 0 and session.get('user_id') != result.artist_id %}
+              {% set bid_limit = 2147483647 %}
+              {% set at_limit = result.current_price >= bid_limit %}
+              <form data-bid-form {% if session.get('user_id') %}method="dialog" data-action="bid" data-confirm="この金額で入札しますか？"{% else %}action="{{ url_for('login_page') }}" method="get"{% endif %}>
+                <input type="hidden" name="seen_price" value="{{ result.current_price }}">
                 <label
                   >入札金額<span class="bid-input-wrapper"
                     ><input
-                      data-bid-input name="bid_amount" disabled value="{{ result.current_price + 1 }}"
+                      data-bid-input name="bid_amount" max="{{ bid_limit }}" min="{{ result.current_price + 1 }}"
+                      value="{{ '' if at_limit else result.current_price + 1 }}" {% if at_limit %}disabled{% endif %}
                       type="number"
                       step="1"
                       required
@@ -141,12 +148,24 @@
                   ></label
                 >
                 <button
-                  type="button" disabled
+                  type="submit"
                   class="bid-submit"
+                  {% if at_limit %}disabled{% endif %}
                 >
-                  この金額で入札する
+                  {{ 'この金額で入札する' if session.get('user_id') else 'ログインして入札する' }}
                 </button>
-              </div>
+              </form>
+              {% if session.get('user_id') %}
+              <details><summary>自動入札{% if result.max_amount %}（上限 {{ result.max_amount }}pt）{% endif %}</summary>
+                <form method="dialog">
+                  <label>上限額（pt）<input type="number" name="maximum" max="{{ bid_limit }}" min="{{ result.current_price + 1 }}" required {% if at_limit %}disabled{% endif %}></label>
+                  <button class="favorite-button" type="button" disabled>上限を設定</button>
+                  {% if result.max_amount %}<button class="favorite-button" type="button" disabled>自動入札を停止</button>{% endif %}
+                <small>自動入札の設定・停止は準備中です。</small>
+                </form>
+              </details>
+              {% endif %}
+              {% endif %}
               <button
                 type="button"
                 data-buy-now
@@ -155,23 +174,37 @@
               >
                 即決で落札する
               </button>
-              <button
-                type="button"
-                data-favorite disabled
-                class="favorite-button"
-                aria-pressed="false"
-              >
-                ♡ お気に入りに追加
-              </button>
-              <p
-                data-auction-error
-                class="artwork-error">入札とお気に入りは未接続です。</p>
-              <p
-                data-auction-message
-                class="artwork-message"
-                role="status"
-                hidden
-              ></p>
+              {% for category, message in feedback if category == 'error' %}
+                <p class="artwork-error" role="alert">{{ message }}</p>
+              {% endfor %}
+              {% if session.get('user_id') %}
+              <form method="post" action="{{ url_for('remove_favorite' if bookmarked else 'favorite') }}">
+                <input type="hidden" name="art_id" value="{{ request.args.get('id')|int }}">
+                <button class="favorite-button" aria-pressed="{{ 'true' if bookmarked else 'false' }}">{{ '♥ お気に入りから外す' if bookmarked else '♡ お気に入りに追加' }}</button>
+              </form>
+              {% else %}<a class="favorite-button" href="{{ url_for('login_page') }}">ログインしてお気に入りに追加</a>{% endif %}
+              {% if session.get('user_id') == result.artist_id and result.auction_status == 'active' and not result.winner_id %}
+                <form method="dialog" data-confirm="出品を取り消しますか？" data-action="cancel">
+                  <button type="submit" class="favorite-button">出品を取り消す</button>
+                </form>
+              {% endif %}
+              {% if result.auction_status == 'cancelled' %}
+                <section class="cancelled-notice">
+                  <h2>この作品は出品を取り消しています</h2>
+                  <p>このオークションの入札受付は終了しました。</p>
+                  <a href="{{ url_for('index') }}">作品一覧へ戻る</a>
+                </section>
+              {% endif %}
+              {% if session.get('user_id') == result.artist_id and result.auction_status != 'active' and not result.winner_id %}
+                <form method="dialog" data-confirm="この作品を再出品しますか？" data-action="relist">
+                  <label>開始価格（pt）<input type="number" min="0" max="2147483647" required name="price" value="{{ result.current_price }}"></label>
+                  <label>開催時間<select name="minutes">{% for n in [5,10,15,20] %}<option value="{{ n }}" {{ 'selected' if n==10 }}>{{ n }}分</option>{% endfor %}</select></label>
+                  <button type="submit" class="favorite-button">再出品する</button>
+                </form>
+              {% endif %}
+              {% for category, message in feedback if category != 'error' %}
+                <p class="artwork-message" role="status">{{ message }}</p>
+              {% endfor %}
             </div>
           </div>
         </section>
@@ -197,6 +230,15 @@
           <div class="related-grid" id="related-artworks" data-src="{{ url_for('index', view='related', exclude=request.args.get('id')) }}"></div>
           <p id="related-status" role="status"></p>
         </section>
+        <dialog id="auction-confirm" class="cancel-dialog" aria-labelledby="confirm-heading" aria-describedby="confirm-description">
+          <h2 id="confirm-heading"></h2>
+          <p id="confirm-description"></p>
+          <p>確定処理は準備中です。</p>
+          <div class="cancel-dialog-actions">
+            <button type="button" id="keep-editing" autofocus>戻る</button>
+            <button type="button" id="confirm-action" disabled></button>
+          </div>
+        </dialog>
         <script type="module" src="{{ url_for('static', filename='js/artwork-detail.js') }}"></script>
         {% endif %}
       </div>

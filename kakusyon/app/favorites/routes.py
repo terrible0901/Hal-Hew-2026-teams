@@ -24,3 +24,30 @@ def favorite():
     conn.close()
     
     return redirect(url_for('item_detail', id=art_id))
+
+
+# 追記（お気に入り）: 登録は既存の /favorite を使い、解除と詳細画面の登録状態だけを補う。
+from app.common import account_cursor
+
+
+@app.post("/favorite/remove")
+def remove_favorite():
+    user = session.get("user_id")
+    if not user:
+        return redirect(url_for("login_page"))
+    auction = request.form.get("art_id", type=int)
+    with account_cursor() as cur:
+        cur.execute("DELETE FROM bookmarks WHERE user_id=%s AND auction_id=%s", (user, auction))
+    if request.form.get("from_list"):
+        return redirect(url_for("index", view="favorites"))
+    return redirect(url_for("item_detail", id=auction))
+
+
+@app.context_processor
+def item_bookmark():
+    if request.endpoint != "item_detail" or not session.get("user_id"):
+        return {}
+    with account_cursor() as cur:
+        cur.execute("SELECT 1 FROM bookmarks WHERE auction_id=%s AND user_id=%s",
+                    (request.args.get("id", type=int), session["user_id"]))
+        return {"bookmarked": bool(cur.fetchone())}

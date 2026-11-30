@@ -7,6 +7,8 @@
         {% extends 'login.html' %}
     {% elif 'Username already taken.' in errors or 'Please fill in the password.' in errors or 'Passwords do not match. Please try again.' in errors %}
         {% extends 'signup.html' %}
+    {% elif request.args.get('view') in ('favorites', 'won', 'wallet', 'profile', 'notifications') %}
+        {% extends 'personal.html' if log_in else 'login.html' %}
     {% elif request.args.get('view') in ('mypage', 'bids') %}
         {% extends 'account_view.html' %}
     {% else %}

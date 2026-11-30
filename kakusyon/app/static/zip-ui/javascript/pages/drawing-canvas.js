@@ -1,3 +1,4 @@
+import { openDrawingCache } from "../features/drawing-cache.js";
 
 import {
 
@@ -275,7 +276,7 @@ function formatTime(value) {
 
 
 
-export function initDrawingPage() {
+export async function initDrawingPage() {
 
   const shell = document.getElementById("drawing-shell");
 
@@ -373,11 +374,48 @@ export function initDrawingPage() {
 
 
 
-  const params = new URLSearchParams(window.location.search);
+  // Keep the key and timer with this history entry so a reload resumes the same drawing.
+  const drawing = history.state?.drawing || {
+    id: Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join(""),
+    start: Date.now() + 4000,
+  };
+  history.replaceState({...history.state, drawing}, "");
+  const params = new URLSearchParams(location.search);
+  const cache = await openDrawingCache(drawing.id).catch(() => null);
+  if (cache) {
+    const saved = await cache.read().catch(() => null);
+    if (saved) engine.restoreCheckpoint(saved);
+  }
+  let savePending = false;
+  let writesInFlight = 0;
+  const cacheStatus = element("drawing-cache-status");
+  const savingText = "この端末に一時保存中…";
+  if (!cache) cacheStatus.textContent = "この端末では途中状態を保存できません。";
+  window.addEventListener("beforeunload", event => {
+    if ((savePending || writesInFlight) && !frozen) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+  });
+  function checkpoint() {
+    if (!cache || savePending || frozen) return;
+    savePending = true;
+    queueMicrotask(() => {
+      savePending = false;
+      writesInFlight++;
+      cacheStatus.textContent = savingText;
+      cache.write(engine.checkpoint()).catch(() => {
+        cacheStatus.textContent = "この端末では途中状態を保存できません。";
+      }).finally(() => {
+        writesInFlight--;
+        if (!writesInFlight && cacheStatus.textContent === savingText) cacheStatus.textContent = "";
+      });
+    });
+  }
 
 
 
-  const duration = getDrawingDuration(({short: 30, mid: 60, long: 3600}[params.get("time")] ?? Number(params.get("time")))) ?? 60;
+  const duration = {short: 30, mid: 60, long: 3600}[params.get("time")] ?? getDrawingDuration(Number(params.get("time"))) ?? 60;
 
 
 
@@ -489,7 +527,7 @@ export function initDrawingPage() {
 
 
 
-  const startsAt = Date.now() + 4000;
+  const startsAt = drawing.start;
 
 
 
@@ -566,7 +604,7 @@ export function initDrawingPage() {
 
     return (
 
-      clock.countdown === null &&
+      !frozen && clock.countdown === null &&
 
       clock.remaining !== null &&
 
@@ -651,6 +689,7 @@ export function initDrawingPage() {
 
 
 
+    if (id !== null) checkpoint();
     if (id !== null && canvas.hasPointerCapture(id))
 
       canvas.releasePointerCapture(id);
@@ -1238,6 +1277,7 @@ export function initDrawingPage() {
 
 
     action(engine);
+    checkpoint();
 
 
 
@@ -1513,13 +1553,13 @@ export function initDrawingPage() {
 
 
 
-    element("layer-count").textContent = layers.length + "/4";
+    element("layer-count").textContent = layers.length + "/10";
 
 
 
     element("mobile-layer-label").textContent = pro
 
-      ? "レイヤー " + layers.length + "/4"
+      ? "レイヤー " + layers.length + "/10"
 
       : "操作";
 
@@ -1786,7 +1826,7 @@ export function initDrawingPage() {
 
     element("add-layer").disabled =
 
-      !enabled || engine.getLayerInfo().length >= 4;
+      !enabled || engine.getLayerInfo().length >= 10;
 
 
 
@@ -1801,6 +1841,7 @@ export function initDrawingPage() {
 
 
     element("undo-button").disabled = !enabled;
+    element("redo-button").disabled = !enabled || !engine.redoHistory.length;
 
 
 
@@ -2029,6 +2070,7 @@ export function initDrawingPage() {
       } else if (settings.tool === "bucket") {
 
         const changed = engine.bucketFill(position, settings.color);
+        if (changed) checkpoint();
 
 
 
@@ -2376,108 +2418,40 @@ export function initDrawingPage() {
 
 
 
-  function complete() {
+  let frozen = false;
+  let saving = false;
 
-    finishStroke();
-
-
-
-    engine.commitLayerOpacity();
-
-
-
-    engine.compose();
-
-
-
-    const exported = document.createElement("canvas");
-
-
-
-    exported.width = exported.height = 600;
-
-
-
-    const context = exported.getContext("2d");
-
-
-
+  async function complete() {
+    if (saving) return;
+    saving = true;
+    const button = element("confirm-finish");
+    button.disabled = true;
     try {
-
-      if (!context) throw new Error("画像の保存を準備できませんでした。");
-
-
-
-      context.fillStyle = "#ffffff";
-
-
-
-      context.fillRect(0, 0, 600, 600);
-
-
-
-      context.drawImage(canvas, 0, 0, 600, 600);
-
-
-
-      const image = exported.toDataURL("image/jpeg", 0.88);
-
-
-
+      finishStroke();
+      engine.commitLayerOpacity();
+      engine.compose();
+      frozen = true;
+      const image = canvas.toDataURL("image/png");
       sessionStorage.setItem(storageKeys.lastDrawing, image);
-
-
-
-      sessionStorage.setItem(
-
-        draftCreationStorageKey,
-
-
-
-        encodeDraftCreation(image, new Date().toISOString()),
-
-      );
-
-
-
-      sessionStorage.setItem(
-
-        storageKeys.lastDrawingDuration,
-
-
-
-        encodeDraftDuration(image, duration),
-
-      );
-
-
-
+      sessionStorage.setItem(draftCreationStorageKey, encodeDraftCreation(image, new Date().toISOString()));
+      sessionStorage.setItem(storageKeys.lastDrawingDuration, encodeDraftDuration(image, duration));
       sessionStorage.setItem(storageKeys.lastTheme, theme.id);
-
-
-
-      window.location.href = "/draw/complete";
-
+      if (cache) await cache.clear().catch(() => {});
+      location.replace("/draw/complete");
     } catch (error) {
-
-      element("drawing-save-error").textContent =
-
-        error instanceof Error
-
-          ? error.message
-
-          : "画像を保存できませんでした。保存設定と容量を確認してください。";
-
-
-
-      element("drawing-save-error").hidden = false;
-
+      const message = element("drawing-save-error");
+      message.hidden = false;
+      message.textContent = "画像を一時保存できませんでした。";
+      const link = document.createElement("a");
+      link.href = canvas.toDataURL("image/png");
+      link.download = "drawing.png";
+      link.textContent = "PNGを端末に保存";
+      message.append(link);
+    } finally {
+      saving = false;
+      button.disabled = false;
     }
-
   }
-
-
-
 
   function tick() {
 
@@ -2547,9 +2521,10 @@ export function initDrawingPage() {
 
 
 
-    if (clock.remaining === 0 && dialogKind !== "finish")
-
-      openDialog("finish");
+    if (clock.remaining === 0 && !frozen) {
+      if (dialogKind !== "finish") openDialog("finish");
+      complete();
+    }
 
 
 
@@ -2673,6 +2648,7 @@ export function initDrawingPage() {
 
 
     engine.undo();
+    checkpoint();
 
 
 
@@ -2683,6 +2659,13 @@ export function initDrawingPage() {
 
 
   element("undo-button").addEventListener("click", undoDrawing);
+  element("redo-button").addEventListener("click", () => {
+    if (!sessionEnabled()) return;
+    finishStroke();
+    engine.redo();
+    renderLayers();
+    checkpoint();
+  });
 
 
 
