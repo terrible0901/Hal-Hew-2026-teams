@@ -21,6 +21,8 @@ def index() :
         SELECT
             TIMEDIFF(auc.end_time, NOW()) AS remaining_time,
             bids.auction_id,
+            auc.status,
+            auc.winner_id,
             art.image_path,
             art.title
         FROM bids
