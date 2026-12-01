@@ -78,7 +78,7 @@ export async function downloadDrawing(image, { prepared = false } = {}) {
 
 
 
-  anchor.download = `kakushon-${Date.now()}.jpg`;
+  anchor.download = `artoak-${Date.now()}.jpg`;
 
 
 
@@ -326,7 +326,7 @@ export function createDrawingSaveDialog({
 
 
 
-    qrDownload.download = `kakushon-qr-${result.id}.png`;
+    qrDownload.download = `artoak-qr-${result.id}.png`;
 
 
 

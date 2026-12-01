@@ -60,6 +60,8 @@ import {
 
 
 
+const blackPenColor = "#171d20";
+
 const palette = [
 
   ["#ef3f46", "赤"],
@@ -106,7 +108,7 @@ const palette = [
 
 
 
-  ["#171d20", "黒"],
+  [blackPenColor, "黒"],
 
 ];
 
@@ -441,7 +443,7 @@ export async function initDrawingPage() {
 
 
 
-    color: palette[0][0],
+    color: pro ? palette[0][0] : blackPenColor,
 
 
 

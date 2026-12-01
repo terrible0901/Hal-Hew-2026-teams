@@ -3,15 +3,18 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ page_title }} | 描クション</title>
+    <title>{{ page_title }} | ART OAK</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
     {% block page_styles %}{% endblock %}
+    <link rel="icon" type="image/svg+xml" href="/static/img/artoak-icon.svg">
 </head>
 <body class="{{ 'auth-page' if auth_page or account_view else 'home-page' }}{% if account_view %} account-page {{ account_class }}{% endif %}">
     <header class="site-header">
-        <a class="brand" aria-label="描クション ホーム" href="{{ url_for('index') }}">
-            <img src="{{ url_for('static', filename='img/kakushon-logo.png') }}" alt="">
-            <span>描クション</span>
+        <a class="brand" aria-label="ART OAK ホーム" href="{{ url_for('index') }}">
+            <picture>
+                <source media="(max-width: 760px)" srcset="{{ url_for('static', filename='img/artoak-stacked.svg') }}">
+                <img src="{{ url_for('static', filename='img/artoak-wordmark.svg') }}" alt="">
+            </picture>
         </a>
         <form class="search" action="{{ url_for('index') }}" method="get" role="search">
             {% for name in ['category', 'duration', 'tag'] %}
