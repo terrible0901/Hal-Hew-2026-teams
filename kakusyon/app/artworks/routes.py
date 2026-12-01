@@ -46,6 +46,7 @@ def post_art() :
     minutes = request.form.get('minutes', type=int)
     if minutes not in (5, 10, 15, 20):
         return jsonify(error="invalid duration"), 400
+        
     end_time = datetime.now() + timedelta(minutes=minutes)    
     file = request.files.get("image")
     if not file or file.mimetype != "image/png":
@@ -56,9 +57,21 @@ def post_art() :
     cursor = conn.cursor()
     try :
         artist_id = session.get('user_id')
-        cursor.execute('INSERT INTO artworks (title, artist_id, description,image_path,category,draw_time) VALUES(%s,%s,%s,%s,%s,%s)',(title,artist_id,descript,img_path,category,draw_time))
+        cursor.execute(
+        '''INSERT INTO
+        artworks (title, artist_id, description,image_path,category,draw_time)
+        VALUES(%s,%s,%s,%s,%s,%s)''',
+        (title,artist_id,descript,img_path,category,draw_time)
+        )
+
         artwork_id=cursor.lastrowid
-        cursor.execute('INSERT INTO auctions (artwork_id,start_price,current_price,end_time) VALUES(%s,%s,%s,%s)',(artwork_id,price,price,end_time))
+
+        cursor.execute(
+        '''INSERT INTO
+        auctions (artwork_id,start_price,current_price,end_time)
+        VALUES(%s,%s,%s,%s)''',
+        (artwork_id,price,price,end_time)
+        )
 
     except Exception :
         conn.rollback()

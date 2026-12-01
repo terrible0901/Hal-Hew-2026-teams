@@ -32,7 +32,7 @@ def upload_image():
 #     fd.append("image", blob, "drawing.png");   // "image" must match request.files["image"]
 
 #     const res = await fetch("/upload_image", { method: "POST", body: fd });
-#     const data = await res.json();
+#     const data = await rePOSTs.json();
 # }, "image/png");
 
 @app.route("/drawings/<filename>")
