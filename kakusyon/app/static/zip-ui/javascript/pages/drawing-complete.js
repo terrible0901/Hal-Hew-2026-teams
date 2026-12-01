@@ -19,14 +19,7 @@ import {
 
 
 
-import {
 
-
-  countDescriptionCharacters,
-
-  isValidArtworkDescription,
-
-} from "../features/auction-policy.js";
 
 
 
@@ -168,24 +161,14 @@ createDrawingSaveDialog({
 
 function updateDescriptionCount() {
 
-  const count = countDescriptionCharacters(descriptionInput.value.trim());
-
-
-
+  // Python strips Unicode whitespace and counts code points, including emoji joiners.
+  const text = descriptionInput.value.replace(/^[\p{White_Space}\u001c-\u001f]+|[\p{White_Space}\u001c-\u001f]+$/gu, "");
+  const count = Array.from(text).length;
+  const invalid = count > 100;
   descriptionCount.textContent = count + " / 100字";
-
-
-
-  const invalid = !isValidArtworkDescription(descriptionInput.value);
-
-
-
   descriptionCount.classList.toggle("is-invalid", invalid);
-
-
-
   descriptionInput.setAttribute("aria-invalid", String(invalid));
-
+  descriptionInput.setCustomValidity(invalid ? "作品説明は100字以内で入力してください。" : "");
 }
 
 

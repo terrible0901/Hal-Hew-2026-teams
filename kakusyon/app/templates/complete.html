@@ -87,10 +87,9 @@
           <form
             id="complete-publish"
             class="complete-form"
-            novalidate
           >
             <div class="complete-form-heading">
-              <h1>出品情報</h1><p>出品送信・即決価格・QR共有は未接続です。</p>
+              <h1>出品情報</h1><p>{% if session.get("user_id") %}作品の出品は正式保存の接続待ちです。{% else %}出品にはログインしてから描画してください。{% endif %}</p>
 
               <span
                 id="complete-theme"
@@ -147,6 +146,7 @@
                     type="number"
                     inputmode="numeric"
                     min="0"
+                    max="2147483647"
                     step="1"
                     value="1000"
                     class="complete-input complete-price"
@@ -156,27 +156,17 @@
               </div>
 
               <div class="complete-field">
-                <label
-                  for="complete-buy-now"
-                  class="complete-label"
-                  >即決価格（任意）</label
-                >
-                <div class="complete-price-wrap">
-                  <input
-                    id="complete-buy-now" disabled
-                    name="buyNowPrice"
-                    type="number"
-                    inputmode="numeric"
-                    min="1"
-                    max="100000000"
-                    step="1"
-                    class="complete-input complete-price"
-                  />
-                  <span aria-hidden="true">pt</span>
-                </div>
+                <label for="duration" class="complete-label">開催時間</label>
+                <select name="minutes" id="duration" class="complete-input">
+                  {% for n in [5,10,15,20] %}<option value="{{ n }}" {{ 'selected' if n == 10 }}>{{ n }}分</option>{% endfor %}
+                </select>
+
               </div>
             </div>
 
+            {% if tags %}<fieldset class="complete-description-field"><legend>タグ</legend>
+              {% for tag in tags %}<label><input type="checkbox" name="tags" value="{{ tag.id }}">{{ tag.name }}</label>{% endfor %}
+            </fieldset>{% endif %}
             <div class="complete-description-field">
               <div class="complete-description-heading">
                 <label

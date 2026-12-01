@@ -59,4 +59,18 @@ def post_bid():
     cursor.close()
     conn.close()
     return redirect(url_for('index'))
-    
+    # 追記（作品詳細）: 再読み込みせず価格・残り時間・確定済みの結果を表示するための参照専用API。
+# 元の入札・精算処理には介入せず、DBに記録された状態を返す。
+from flask import abort
+from app.common import account_cursor
+
+
+@app.get("/auction/<int:auction>/state")
+def auction_state(auction):
+    with account_cursor() as cur:
+        cur.execute("""SELECT current_price,status,winner_id,TIMESTAMPDIFF(SECOND,NOW(),end_time) AS remaining
+                    FROM auctions WHERE id=%s""", (auction,))
+        row = cur.fetchone()
+    if not row:
+        abort(404)
+    return row
