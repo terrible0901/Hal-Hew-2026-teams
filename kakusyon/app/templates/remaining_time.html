@@ -1,0 +1,7 @@
+{% macro remaining_time(seconds) -%}
+    {%- if seconds >= 86400 -%}{{ seconds // 86400 }}日{{ seconds // 3600 % 24 }}時間
+    {%- elif seconds >= 3600 -%}{{ seconds // 3600 }}時間{{ seconds // 60 % 60 }}分
+    {%- elif seconds >= 60 -%}{{ seconds // 60 }}分{{ seconds % 60 }}秒
+    {%- else -%}{{ [0, seconds]|max }}秒
+    {%- endif -%}
+{%- endmacro %}

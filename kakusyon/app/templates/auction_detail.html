@@ -1,3 +1,4 @@
+{% from 'remaining_time.html' import remaining_time %}
 <!doctype html>
 <html lang="ja">
   <head>
@@ -122,7 +123,7 @@
                     data-auction-deadline data-state-url="{{ url_for('auction_state',auction=result.auction_id) if result.auction_status == 'active' }}" data-initial-state="{{ result.auction_status }}"
                   >
                     <span>◷ 終了まで</span
-                    ><strong data-auction-time>{% if result.auction_status == 'cancelled' %}取消済み{% elif result.auction_status == 'ended' %}{{ '落札確定' if result.winner_id else '未落札' }}{% else %}{{ result.remaining_time if result.remaining_time is not none else "—" }}{% endif %}</strong>
+                    ><strong data-auction-time>{% if result.auction_status == 'cancelled' %}取消済み{% elif result.auction_status == 'ended' %}{{ '落札確定' if result.winner_id else '未落札' }}{% elif result.remaining_time is none %}—{% elif result.remaining_time.total_seconds() <= 0 %}終了・結果確定待ち{% else %}{{ remaining_time(result.remaining_time.total_seconds()|int) }}{% endif %}</strong>
                   </div>
                 </div>
               </div>

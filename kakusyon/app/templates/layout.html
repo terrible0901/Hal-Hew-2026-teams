@@ -18,7 +18,7 @@
             </picture>
         </a>
         <form class="search" action="{{ url_for('index') }}" method="get" role="search">
-            {% for name in ['category', 'duration', 'tag'] %}
+            {% for name in ['category', 'duration'] %}
                 {% for value in request.args.getlist(name) if value %}
                     <input type="hidden" name="{{ name }}" value="{{ value }}">
                 {% endfor %}
@@ -51,7 +51,7 @@
         <nav aria-label="カテゴリー">
             <strong>カテゴリー</strong>
             {% for value, label in [('','全商品'), ('free','free'), ('vehicle','乗り物'), ('animal','動物'), ('insect','昆虫'), ('plant','植物'), ('food','食べ物'), ('chara','キャラクター'), ('domae','堂前和希')] %}
-                <a href="{{ url_for('index', category=value, tag=request.args.getlist('tag'), search=request.args.get('search'), duration=request.args.get('duration')) }}"
+                <a href="{{ url_for('index', category=value, search=request.args.get('search'), duration=request.args.get('duration')) }}"
                    {% if request.args.get('category', '') == value %}aria-current="true"{% endif %}>{{ label }}<span class="category-chevron" aria-hidden="true">›</span></a>
             {% endfor %}
         </nav>

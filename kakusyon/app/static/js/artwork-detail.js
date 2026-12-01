@@ -1,4 +1,4 @@
-import {startCountdowns} from "./auction-countdown.js";
+import {formatRemainingTime, startCountdowns} from "./auction-countdown.js";
 
 const artworkImage = document.getElementById("artwork-image");
 function showImageSize() {
@@ -72,7 +72,7 @@ async function refreshAuction() {
         const state = await response.json();
         if (state.status !== deadline.dataset.initialState) { location.reload(); return; }
         document.querySelector("[data-auction-time]").textContent =
-            state.remaining <= 0 ? "終了・結果確定待ち" : Math.floor(state.remaining/60) + "分" + state.remaining%60 + "秒";
+            state.remaining <= 0 ? "終了・結果確定待ち" : formatRemainingTime(state.remaining);
         document.querySelector("[data-auction-price]").textContent =
             Number(state.current_price).toLocaleString("ja-JP") + "pt";
         const form = document.querySelector("[data-bid-form]");
