@@ -87,6 +87,8 @@
           <form
             id="complete-publish"
             class="complete-form"
+            action="/post_art"
+            method="post"
           >
             <div class="complete-form-heading">
               <h1>出品情報</h1><p>{% if session.get("user_id") %}作品の出品は正式保存の接続待ちです。{% else %}出品にはログインしてから描画してください。{% endif %}</p>
@@ -200,7 +202,6 @@
 
             <button
               id="complete-publish-button"
-              disabled
               type="submit"
               class="complete-publish-button"
             >

@@ -6,6 +6,8 @@
 # 描画・履歴復元はJavaScript、ファイル検証と業務処理はサービスへ分ける。
 # 詳細は「設計・要件/関数定義.md」と「設計・要件/仕様決定事項-2026-10-26.md」を参照。
 
+from datetime import datetime,timedelta
+
 from flask import jsonify, redirect, render_template, url_for,request,session
 
 from app.common import app,connect_sql
@@ -41,8 +43,10 @@ def post_art() :
     price = request.form.get('price')
     category = session.get('theme')
     draw_time = session.get('draw_time')
-    end_time = request.form.get('end_time')
-    
+    minutes = request.form.get('minutes', type=int)
+    if minutes not in (5, 10, 15, 20):
+        return jsonify(error="invalid duration"), 400
+    end_time = datetime.now() + timedelta(minutes=minutes)    
     file = request.files.get("image")
     if not file or file.mimetype != "image/png":
         return jsonify(error="invalid image"), 400

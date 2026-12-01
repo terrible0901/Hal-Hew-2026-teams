@@ -182,4 +182,4 @@ updateDescriptionCount();
 
 
 
-document.querySelector("#complete-publish").addEventListener("submit", (event) => event.preventDefault());
+// document.querySelector("#complete-publish").addEventListener("submit", (event) => event.preventDefault());
