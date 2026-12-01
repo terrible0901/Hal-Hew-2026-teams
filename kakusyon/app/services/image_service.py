@@ -15,9 +15,9 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 def save_image(file_storage) -> str:
     filename = f"{uuid.uuid4().hex}.png"
     file_storage.save(os.path.join(UPLOAD_DIR, filename))
-    return filename #change to cloud key
+    return filename #change to cloud key when cloud has been made
 
-@app.route('/upload_image')
+@app.route('/upload_image', methods=['POST'])
 def upload_image():
     file = request.files.get("image")
     if not file:
@@ -31,7 +31,7 @@ def upload_image():
 #   const fd = new FormData();
 #     fd.append("image", blob, "drawing.png");   // "image" must match request.files["image"]
 
-#     const res = await fetch("/upload", { method: "POST", body: fd });
+#     const res = await fetch("/upload_image", { method: "POST", body: fd });
 #     const data = await res.json();
 # }, "image/png");
 

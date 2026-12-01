@@ -5,9 +5,9 @@
 # 残高・ロック・返還・落札確定の具体的な処理は競売／取消サービスへ委ねる。
 # 詳細は「設計・要件/関数定義.md」と「設計・要件/仕様決定事項-2026-10-26.md」を参照。
 
-from flask import redirect, render_template, request, session, url_for
+from flask import redirect, render_template, request, session, url_for, abort
 
-from app.common import app,connect_sql
+from app.common import app,connect_sql, account_cursor
 
 
 @app.route('/item_detail')
@@ -59,11 +59,9 @@ def post_bid():
     cursor.close()
     conn.close()
     return redirect(url_for('index'))
-    # 追記（作品詳細）: 再読み込みせず価格・残り時間・確定済みの結果を表示するための参照専用API。
-# 元の入札・精算処理には介入せず、DBに記録された状態を返す。
-from flask import abort
-from app.common import account_cursor
 
+# 追記（作品詳細）: 再読み込みせず価格・残り時間・確定済みの結果を表示するための参照専用API。
+# 元の入札・精算処理には介入せず、DBに記録された状態を返す。
 
 @app.get("/auction/<int:auction>/state")
 def auction_state(auction):

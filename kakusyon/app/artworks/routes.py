@@ -37,12 +37,11 @@ def complete() :
 @app.route('/post_art', methods=['POST'])
 def post_art() :
     title = request.form.get('title')
-    artist = session.get('username')
     descript = request.form.get('description')
-    price = request.args.get('price')
+    price = request.form.get('price')
     category = session.get('theme')
     draw_time = session.get('draw_time')
-    end_time = request.args.get('end_time')
+    end_time = request.form.get('end_time')
     
     file = request.files.get("image")
     if not file or file.mimetype != "image/png":
@@ -52,18 +51,15 @@ def post_art() :
     conn = connect_sql()
     cursor = conn.cursor()
     try :
-        cursor.execute('SELECT id FROM users WHERE username = %s',(artist,))
-        row = cursor.fetchone()
-        artist_id = None
-        if row :
-            artist_id = int(row[0])  # pyright: ignore[reportArgumentType]
-
+        artist_id = session.get('user_id')
         cursor.execute('INSERT INTO artworks (title, artist_id, description,image_path,category,draw_time) VALUES(%s,%s,%s,%s,%s,%s)',(title,artist_id,descript,img_path,category,draw_time))
         artwork_id=cursor.lastrowid
         cursor.execute('INSERT INTO auctions (artwork_id,start_price,current_price,end_time) VALUES(%s,%s,%s,%s)',(artwork_id,price,price,end_time))
 
     except Exception :
         conn.rollback()
+        cursor.close()
+        conn.close()
         return jsonify(error='db error'),500
 
     conn.commit()
