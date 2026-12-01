@@ -61,6 +61,7 @@ input, button { font: inherit; }
     cursor: pointer;
 }
 .primary { background: var(--accent); color: white; border-color: var(--accent); }
+.mypage-link { width: 44px; height: 44px; padding: 0; }
 .sidebar { background: white; border-right: 1px solid var(--line); padding: 24px 16px; }
 .sidebar strong, .sidebar a { display: block; padding: 10px 12px; font-size: 14px; }
 .sidebar strong { background: var(--accent); color: white; border-radius: 6px 6px 0 0; margin-bottom: 12px; }
@@ -247,9 +248,6 @@ button:disabled { cursor: default; }
 .auth-card .notice.error { background: #fff1f3; border-color: #f4d1d5; }
 .account-page .site-main .account-main { margin-left: 0; padding-top: 26px; }
 .account-page [aria-disabled="true"] { opacity: .65; cursor: default; }
-@media (max-width: 760px) {
-    .mypage-link { display: none; }
-}
 @media (min-width: 641px) and (max-width: 760px) {
     .account-page .mobile-heading { display: none; }
 }

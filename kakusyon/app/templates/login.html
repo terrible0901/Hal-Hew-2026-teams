@@ -1,19 +1,5 @@
 {% set page_title = 'ログイン' %}
 {% extends 'auth_layout.html' %}
 {% block auth_form %}
-<h2 id="auth-title">おかえりなさい</h2>
-<p class="intro">登録したユーザー名でログインしてください。</p>
-{% include 'flash_messages.html' %}
-<form class="auth-form" action="{{ url_for('log_in') }}" method="post">
-    <label for="username">ユーザー名</label>
-    <input id="username" name="username" autocomplete="username" placeholder="ユーザー名を入力" required>
-    <label for="password">パスワード</label>
-    <div class="password-field">
-        <input id="password" type="password" name="password" autocomplete="current-password" placeholder="パスワードを入力" required>
-        <button type="button" class="password-toggle" aria-controls="password" aria-label="パスワードを表示" aria-pressed="false">◉</button>
-    </div>
-    <button type="button" class="password-help" disabled>パスワードをお忘れですか？</button>
-    <button type="submit" class="button primary">ログイン</button>
-</form>
-<p class="auth-switch">アカウントをお持ちでない方 <a href="{{ url_for('signup_page') }}">新規登録はこちら</a></p>
+{% include 'login_form.html' %}
 {% endblock %}

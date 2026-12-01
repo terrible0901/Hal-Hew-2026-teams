@@ -115,21 +115,10 @@
                 />
               </div>
 
-              <div class="complete-field">
-                <label
-                  for="complete-artist"
-                  class="complete-label"
-                  >作者名</label
-                >
-                <input
-                  id="complete-artist" value="{{ session.get('disp_name') or session.get('username') or 'ゲスト' }}" readonly
-                  name="artist"
-                  required
-                  maxlength="30"
-                  autocomplete="nickname"
-                  class="complete-input"
-                />
-              </div>
+              <dl class="complete-field complete-artist">
+                <dt class="complete-label">作者名</dt>
+                <dd id="complete-artist">{{ session.get('disp_name') or session.get('username') }}</dd>
+              </dl>
 
               <div class="complete-field">
                 <label

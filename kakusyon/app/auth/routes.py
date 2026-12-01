@@ -125,3 +125,21 @@ def profile():
 def logout():
     session.clear()
     return redirect(url_for("index"))
+
+# 追記（ゲストの閲覧制限）: URLの直接入力やセッション切れでも、描画・更新処理を
+# 実行する前にログインを案内する。ログイン後に入札や出品を自動再送しない。
+@app.before_request
+def require_member_for_private_actions():
+    if session.get("user_id"):
+        return
+    if request.endpoint == "index":
+        view = request.args.get("view")
+        if view in {"mypage", "bids", "wallet", "profile", "notifications", "favorites", "won"}:
+            return redirect(url_for("index", login="required", account=view), code=303)
+    elif request.endpoint in {"setup", "canvas", "complete"}:
+        return redirect(url_for("index", login="required", draw="complete" if request.endpoint == "complete" else "setup"), code=303)
+    elif request.endpoint in {
+        "upload_image", "post_art", "post_bid", "favorite", "remove_favorite",
+        "profile", "read_notifications",
+    }:
+        return redirect(url_for("index", login="required"), code=303)
