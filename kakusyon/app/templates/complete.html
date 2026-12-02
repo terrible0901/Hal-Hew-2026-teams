@@ -8,11 +8,11 @@
       content="width=device-width, initial-scale=1"
     />
 
-    <title>出品情報 | 描クション</title>
+    <title>出品情報 | ART OAK</title>
 
     <link
       rel="icon"
-      href="/static/zip-ui/favicon.svg"
+      href="/static/img/artoak-icon.svg"
       type="image/svg+xml"
     />
 
@@ -35,13 +35,12 @@
           <a
             href="/"
             class="complete-brand"
-            aria-label="描クション ホーム"
+            aria-label="ART OAK ホーム"
           >
             <img
-              src="/static/zip-ui/images/kakushon-logo.png"
+              src="/static/img/artoak-wordmark.svg"
               alt=""
             />
-            <span>描クション</span>
           </a>
           <a
             href="/"
@@ -118,21 +117,10 @@
                 />
               </div>
 
-              <div class="complete-field">
-                <label
-                  for="complete-artist"
-                  class="complete-label"
-                  >作者名</label
-                >
-                <input
-                  id="complete-artist" value="{{ session.get('disp_name') or session.get('username') or 'ゲスト' }}" readonly
-                  name="artist"
-                  required
-                  maxlength="30"
-                  autocomplete="nickname"
-                  class="complete-input"
-                />
-              </div>
+              <dl class="complete-field complete-artist">
+                <dt class="complete-label">作者名</dt>
+                <dd id="complete-artist">{{ session.get('disp_name') or session.get('username') }}</dd>
+              </dl>
 
               <div class="complete-field">
                 <label

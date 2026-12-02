@@ -1,3 +1,4 @@
+{% from 'remaining_time.html' import remaining_time %}
 <div class="account-page-heading">
     <p>ホーム / マイページ / 入札履歴</p>
     <h1>入札履歴</h1>
@@ -32,7 +33,7 @@
                     <div class="trade-row-price">
                         {% if tab == 'won' %}<strong>落札済み</strong>
                         {% elif tab == 'ended' %}<strong>終了</strong>
-                        {% else %}<strong data-remaining-seconds="{{ bid.remaining_time.total_seconds()|int }}">残り {{ bid.remaining_time }}</strong>{% endif %}
+                        {% else %}{% set seconds = bid.remaining_time.total_seconds()|int %}<strong data-remaining-seconds="{{ seconds }}">残り {{ remaining_time(seconds) }}</strong>{% endif %}
                     </div>
                     <a class="account-button-secondary trade-row-action" href="{{ url_for('item_detail', id=bid.auction_id) }}">詳細を見る</a>
                 </article>

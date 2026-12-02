@@ -1,0 +1,47 @@
+.guest-login {
+    box-sizing: border-box;
+    position: fixed;
+    inset: 0;
+    width: min(28rem, calc(100% - 2rem));
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+    margin: auto;
+    padding: clamp(1.25rem, 4vw, 2rem);
+    border: 1px solid #d5dfe0;
+    border-radius: 16px;
+    background: white;
+    color: #183b44;
+    text-align: left;
+}
+.guest-login::backdrop { background: rgb(12 30 36 / 54%); }
+.guest-login h2 { font-size: 1.5rem; margin: 0; }
+.guest-login .intro, .guest-login .auth-switch { margin: 0.75rem 0 1.25rem; }
+.guest-login .auth-form { display: grid; gap: 0.5rem; }
+.guest-login label { font-weight: 700; }
+.guest-login input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 3rem;
+    padding: 0 0.75rem;
+    margin: 0 0 0.5rem;
+    border: 1px solid #aabcc0;
+    border-radius: 8px;
+    font: inherit;
+    color: inherit;
+    background: white;
+}
+.guest-login .password-field { position: relative; }
+.guest-login .password-field input { padding-right: 3rem; }
+.guest-login .password-toggle {
+    position: absolute; inset: 0 0 0 auto; width: 3rem; height: 3rem;
+    min-height: 0; margin: 0; border: 0; background: transparent; color: inherit; cursor: pointer;
+}
+.guest-login .password-help { justify-self: end; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: #526a70; }
+.guest-login .primary, .guest-login .browse-button {
+    display: block; width: 100%; min-height: 2.75rem; margin: 0.5rem 0 0;
+    border: 1px solid #1b5966; border-radius: 8px; background: #1b5966; color: white;
+    font: inherit; font-weight: 700; cursor: pointer;
+}
+.guest-login .browse-button { color: #1b5966; background: white; }
+.guest-login a { color: #165963; }
+.guest-login .login-error { color: #9a2434; }

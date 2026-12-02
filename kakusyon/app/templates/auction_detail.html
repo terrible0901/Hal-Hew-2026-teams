@@ -1,3 +1,4 @@
+{% from 'remaining_time.html' import remaining_time %}
 <!doctype html>
 <html lang="ja">
   <head>
@@ -8,14 +9,16 @@
     />
     <meta
       name="description"
-      content="描クションの作品詳細と入札情報。"
+      content="ART OAKの作品詳細と入札情報。"
     />
-    <title>{{ result.title if result else "作品詳細" }} | 描クション</title>
+    <title>{{ result.title if result else "作品詳細" }} | ART OAK</title>
     <link
       rel="stylesheet"
       href="/static/zip-ui/stylecss/pages/product-detail.css"
     />
 
+    <link rel="icon" type="image/svg+xml" href="/static/img/artoak-icon.svg">
+    {% if not session.get('user_id') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/login-dialog.css') }}">{% endif %}
   </head>
   <body
     class="artwork-page"
@@ -26,11 +29,11 @@
         <a
           href="/"
           class="artwork-logo"
-          aria-label="描クション ホーム"
+          aria-label="ART OAK ホーム"
           ><img
-            src="/static/zip-ui/images/kakushon-logo.png"
+            src="/static/img/artoak-wordmark.svg"
             alt=""
-          /><span>描クション</span></a
+          /></a
         >
         <a
           href="/"
@@ -120,7 +123,7 @@
                     data-auction-deadline data-state-url="{{ url_for('auction_state',auction=result.auction_id) if result.auction_status == 'active' }}" data-initial-state="{{ result.auction_status }}"
                   >
                     <span>◷ 終了まで</span
-                    ><strong data-auction-time>{% if result.auction_status == 'cancelled' %}取消済み{% elif result.auction_status == 'ended' %}{{ '落札確定' if result.winner_id else '未落札' }}{% else %}{{ result.remaining_time if result.remaining_time is not none else "—" }}{% endif %}</strong>
+                    ><strong data-auction-time>{% if result.auction_status == 'cancelled' %}取消済み{% elif result.auction_status == 'ended' %}{{ '落札確定' if result.winner_id else '未落札' }}{% elif result.remaining_time is none %}—{% elif result.remaining_time.total_seconds() <= 0 %}終了・結果確定待ち{% else %}{{ remaining_time(result.remaining_time.total_seconds()|int) }}{% endif %}</strong>
                   </div>
                 </div>
               </div>
@@ -243,5 +246,6 @@
         {% endif %}
       </div>
     </main>
+    {% if not session.get('user_id') %}{% include 'login_dialog.html' %}{% endif %}
   </body>
 </html>

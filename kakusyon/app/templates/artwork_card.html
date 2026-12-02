@@ -1,3 +1,4 @@
+{% from 'remaining_time.html' import remaining_time %}
 {% macro artwork_card(artwork, related=false) %}
 <article class="artwork-card-shell">
     <a class="artwork-card" href="{{ url_for('item_detail', id=artwork.id) }}">
@@ -14,7 +15,8 @@
                 {% if artwork.remaining_time is not none %}
                     <span class="artwork-card-time">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6h5"/></svg>
-                        <span data-remaining-seconds="{{ artwork.remaining_time.total_seconds()|int }}">残り {{ artwork.remaining_time }}</span>
+                        {% set seconds = artwork.remaining_time.total_seconds()|int %}
+                        <span data-remaining-seconds="{{ seconds }}">残り {{ remaining_time(seconds) }}</span>
                     </span>
                 {% endif %}
             </div>

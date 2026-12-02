@@ -1,0 +1,11 @@
+{% set account = request.args.get('account') %}
+{% set resume = url_for('index', view=account) if account in ['mypage', 'bids', 'wallet', 'profile', 'notifications', 'favorites', 'won'] else url_for(request.args.draw) if request.args.get('draw') in ['complete', 'setup'] else '' %}
+<dialog class="guest-login" aria-labelledby="auth-title" data-login-page="{{ url_for('login_page') }}"
+        {% if request.args.get('login') == 'required' %}data-required data-resume="{{ resume }}"{% endif %}>
+    {% with in_login_dialog=true %}{% include 'login_form.html' %}{% endwith %}
+    <form method="dialog">
+        <button class="browse-button" type="submit">閉じて閲覧を続ける</button>
+    </form>
+</dialog>
+<script defer src="{{ url_for('static', filename='js/password-toggle.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/login-dialog.js') }}"></script>
