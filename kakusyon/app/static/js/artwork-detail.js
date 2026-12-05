@@ -64,6 +64,23 @@ window.addEventListener("pageshow", event => {
 });
 
 const deadline = document.querySelector("[data-state-url]");
+const quickStepButtons = Array.from(document.querySelectorAll("[data-bid-step]"));
+
+quickStepButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+        const form = button.closest("[data-bid-form]");
+        const amount = form?.elements?.bid_amount;
+        if (!amount || amount.disabled) return;
+        const step = Number(button.dataset.bidStep) || 0;
+        const min = Number(amount.min) || 1;
+        const max = Number(amount.max) || 2147483647;
+        const base = Number(amount.value) || (min - 1);
+        const next = Math.min(max, Math.max(min, base + step));
+        amount.value = String(next);
+        amount.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+});
+
 async function refreshAuction() {
     try {
         if (document.hidden) return;
@@ -90,7 +107,8 @@ async function refreshAuction() {
                 amount.min = state.current_price + 1;
                 amount.disabled = state.remaining <= 0 || state.current_price >= Number(amount.max);
                 amount.value = amount.disabled ? "" : Math.max(state.current_price + 1, Number(amount.value));
-                form.querySelector("button").disabled = amount.disabled;
+                form.querySelector('button[type="submit"]').disabled = amount.disabled;
+                quickStepButtons.forEach((btn) => { btn.disabled = amount.disabled; });
             }
         }
     } catch { /* The next refresh retries transient connection failures. */ }

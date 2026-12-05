@@ -1,0 +1,536 @@
+/* ==========================================================================
+   ART OAK — Light Atelier Drawing Studio Layout & UX Refinements
+   Keeps the team's light palette and teal accent while preserving the
+   improved layout, sticky undo/eraser bar, button hierarchy, and clean canvas.
+   ========================================================================== */
+
+:root {
+  --at-bg: #f1f6f5;
+  --at-panel: rgba(255, 255, 255, 0.94);
+  --at-panel-solid: #ffffff;
+  --at-surface: #f5f9f8;
+  --at-surface-hover: #e9f3f0;
+  --at-border: #d5e2df;
+  --at-border-strong: #b6cac5;
+  --at-ink: #173a44;
+  --at-muted: #587278;
+  --at-accent: #176378;
+  --at-accent-hover: #125163;
+  --at-accent-soft: #e2f2ef;
+  --at-accent-ink: #ffffff;
+  --at-danger: #c93b4b;
+  --at-danger-soft: #fff1f2;
+  --at-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 1. Calm Light Backdrop (softly blurred theme tint so canvas stays clear) */
+.draw-shell {
+  background: var(--at-bg);
+  color: var(--at-ink);
+  grid-template-rows: 58px minmax(0, 1fr);
+}
+
+.draw-background {
+  opacity: 0.28;
+  filter: blur(14px) saturate(0.85);
+  transform: scale(1.04);
+}
+
+.draw-background-shade {
+  background: linear-gradient(180deg, rgba(246, 250, 249, 0.72), rgba(236, 244, 242, 0.78));
+  backdrop-filter: none;
+}
+
+/* 2. Crisp Light Header */
+.draw-desktop-header {
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom: 1px solid var(--at-border);
+  backdrop-filter: blur(12px);
+  padding: 0 24px;
+}
+
+.draw-brand img {
+  height: 30px;
+  width: auto;
+  opacity: 0.94;
+  transition: opacity 160ms var(--at-ease);
+}
+
+.draw-brand:hover img {
+  opacity: 1;
+}
+
+.draw-topic-badge {
+  background: var(--at-surface);
+  border: 1px solid var(--at-border-strong);
+  color: var(--at-ink);
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* 3. Workspace Proportions (generous breathing room for Pro tools & canvas) */
+.draw-shell:not(.draw-mobile) .draw-workspace {
+  grid-template-columns: 224px minmax(0, 1fr) 236px;
+  gap: 20px;
+  padding: 18px 22px;
+}
+
+.draw-shell:not(.draw-mobile).draw-pro .draw-workspace {
+  grid-template-columns: 268px minmax(0, 1fr) 248px;
+  gap: 20px;
+  padding: 16px 22px;
+}
+
+.draw-tools,
+.draw-controls {
+  background: var(--at-panel);
+  border: 1px solid var(--at-border);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(23, 58, 68, 0.08);
+  backdrop-filter: blur(12px);
+  color: var(--at-ink);
+}
+
+/* Allow Pro tools to scroll smoothly without overlapping bottom actions */
+.draw-shell:not(.draw-mobile).draw-pro .draw-tools {
+  padding: 14px 14px 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(23, 99, 120, 0.24) transparent;
+}
+
+.draw-shell:not(.draw-mobile) .draw-pro-settings {
+  flex: 0 0 auto;
+  min-height: auto;
+  padding-bottom: 14px;
+}
+
+.draw-shell:not(.draw-mobile) .draw-tools {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.draw-shell:not(.draw-mobile) .draw-controls {
+  padding: 16px;
+  gap: 16px;
+  align-self: start;
+  max-height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(23, 99, 120, 0.24) transparent;
+}
+
+/* 4. Clean White Canvas Board (contrasts with Framing Reveal on Complete!) */
+.draw-frame {
+  border: 1px solid var(--at-border-strong);
+  border-radius: 4px;
+  padding: 0;
+  background: #ffffff;
+  box-shadow:
+    0 18px 44px rgba(20, 52, 60, 0.14),
+    0 2px 8px rgba(20, 52, 60, 0.07);
+}
+
+.draw-surface {
+  border-radius: 3px;
+}
+
+.draw-canvas:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* 5. Left Panel — Normal Mode Palette & Tools */
+.draw-color-heading {
+  margin-bottom: 10px;
+}
+
+.draw-tools-title,
+.pro-group legend,
+.pro-group h2 {
+  color: var(--at-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-align: left;
+  margin-bottom: 8px;
+}
+
+.draw-shell:not(.draw-mobile):not(.draw-pro) .draw-palette {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 8px;
+  padding: 4px 0;
+}
+
+.draw-color {
+  width: 44px;
+  height: 44px;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(23, 58, 68, 0.18), inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  transition: transform 160ms var(--at-ease), box-shadow 160ms var(--at-ease);
+}
+
+.draw-color:hover {
+  transform: scale(1.08);
+  box-shadow: 0 4px 10px rgba(23, 58, 68, 0.24);
+}
+
+.draw-color[aria-pressed="true"] {
+  transform: scale(1.08);
+  border-color: #ffffff;
+  outline: 2.5px solid var(--at-accent);
+  outline-offset: 2px;
+  box-shadow: 0 4px 12px rgba(23, 99, 120, 0.28);
+}
+
+#normal-edit-slot:not(:empty) {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--at-border);
+}
+
+/* Shared Tool Buttons */
+.draw-tool-button,
+.pro-choice-grid button,
+.pro-width-grid button,
+.pro-ink-choices button,
+.pro-layer-actions button {
+  background: var(--at-surface);
+  border: 1px solid var(--at-border);
+  border-radius: 8px;
+  color: var(--at-ink);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 150ms var(--at-ease), border-color 150ms var(--at-ease), color 150ms var(--at-ease);
+}
+
+.draw-tool-button:hover,
+.pro-choice-grid button:hover,
+.pro-width-grid button:hover,
+.pro-ink-choices button:hover,
+.pro-layer-actions button:hover {
+  background: var(--at-surface-hover);
+  border-color: var(--at-border-strong);
+}
+
+/* Clear unified active state */
+.draw-tool-button[aria-pressed="true"],
+.draw-edit-tools .draw-tool-button[aria-pressed="true"],
+.draw-eyedropper[aria-pressed="true"],
+.pro-choice-grid button[aria-pressed="true"],
+.pro-width-grid button[aria-pressed="true"],
+.pro-ink-choices button[aria-pressed="true"] {
+  background: var(--at-accent-soft);
+  border-color: var(--at-accent);
+  color: var(--at-accent);
+  box-shadow: inset 0 0 0 1px rgba(23, 99, 120, 0.28);
+}
+
+/* Tool Actions Grid (Eraser top, Undo/Redo paired, Clear safely separated) */
+.draw-tool-actions,
+.draw-shell:not(.draw-mobile).draw-pro .draw-tool-actions,
+.draw-shell:not(.draw-mobile):not(.draw-pro) .draw-tool-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--at-border);
+}
+
+.draw-shell:not(.draw-mobile).draw-pro .draw-tool-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  margin: auto -14px 0;
+  padding: 12px 14px 14px;
+  background: var(--at-panel-solid);
+  border-top: 1px solid var(--at-border-strong);
+  box-shadow: 0 -8px 20px rgba(23, 58, 68, 0.08);
+}
+
+.draw-tool-actions .draw-tool-button,
+.draw-shell:not(.draw-mobile):not(.draw-pro) .draw-tool-button,
+.draw-pro .draw-tool-button {
+  min-height: 40px;
+  padding: 6px 8px;
+  font-size: 13px;
+  gap: 6px;
+}
+
+#eraser-button {
+  grid-column: 1 / -1;
+  order: 1;
+}
+
+#undo-button {
+  order: 2;
+}
+
+#redo-button {
+  order: 3;
+}
+
+#normal-clear-button {
+  grid-column: 1 / -1;
+  order: 4;
+  margin-top: 4px;
+  min-height: 36px;
+  background: #ffffff;
+  border-color: #ebc9cd;
+  color: var(--at-danger);
+  font-size: 12px;
+}
+
+#normal-clear-button:hover {
+  background: var(--at-danger-soft);
+  border-color: var(--at-danger);
+}
+
+#drawing-cache-status {
+  grid-column: 1 / -1;
+  order: 5;
+  color: var(--at-muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+.draw-tool-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.draw-color-heading .draw-eyedropper {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.draw-shell:not(.draw-mobile) .draw-edit-tools .draw-tool-button {
+  min-height: 38px;
+  padding: 6px;
+  font-size: 12px;
+}
+
+/* 6. Pro Mode Panel Readability */
+.draw-shell:not(.draw-mobile) .pro-tools-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+}
+
+.pro-group {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--at-border);
+}
+
+.pro-group:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.pro-choice-grid button {
+  min-height: 36px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+
+.pro-width-grid button {
+  min-height: 46px;
+  font-size: 12px;
+}
+
+.pro-ink-choices button {
+  padding: 8px 10px;
+}
+
+.pro-ink-choices strong {
+  font-size: 13px;
+  color: inherit;
+}
+
+.pro-ink-choices button span {
+  color: var(--at-muted);
+  font-size: 11px;
+}
+
+.pro-slider-label {
+  color: var(--at-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pro-slider-label span {
+  color: var(--at-accent);
+  font-weight: 700;
+}
+
+.pro-tool-note {
+  color: var(--at-muted);
+  font-size: 11px;
+}
+
+.draw-range {
+  accent-color: var(--at-accent);
+}
+
+.pro-color-field {
+  min-height: 130px;
+  border-color: var(--at-border-strong);
+  border-radius: 8px;
+}
+
+/* 7. Right Panel — Timer, Topic, Clear Action Hierarchy, Layers */
+.draw-status {
+  gap: 12px;
+}
+
+.draw-timer {
+  background: var(--at-ink);
+  border-radius: 12px;
+  padding: 16px 12px;
+  gap: 4px;
+}
+
+.draw-timer > span {
+  font-size: 12px;
+  color: #cfe0e4;
+  letter-spacing: 0.06em;
+}
+
+.draw-timer strong {
+  font-size: 38px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+
+.draw-timer-urgent {
+  background: #a52836;
+}
+
+.draw-theme {
+  background: var(--at-surface);
+  border: 1px solid var(--at-border);
+  border-radius: 10px;
+  padding: 14px 10px;
+  gap: 4px;
+}
+
+.draw-theme span {
+  font-size: 12px;
+  color: var(--at-muted);
+  letter-spacing: 0.06em;
+}
+
+.draw-theme strong {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--at-ink);
+}
+
+/* Separate Primary "Finish" (top) from Secondary "Retire" (bottom) */
+.draw-session-actions,
+.draw-pro .draw-session-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.draw-finish,
+.draw-pro .draw-finish {
+  order: 1;
+  min-height: 48px;
+  border-radius: 10px;
+  background: var(--at-accent);
+  color: var(--at-accent-ink);
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 6px 16px rgba(23, 99, 120, 0.22);
+  transition: transform 160ms var(--at-ease), background-color 160ms var(--at-ease), box-shadow 160ms var(--at-ease);
+}
+
+.draw-finish:hover,
+.draw-pro .draw-finish:hover {
+  background: var(--at-accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(23, 99, 120, 0.30);
+}
+
+.draw-retire,
+.draw-pro .draw-retire {
+  order: 3;
+  min-height: 38px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid var(--at-border-strong);
+  color: var(--at-muted);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+  transition: background-color 160ms var(--at-ease), border-color 160ms var(--at-ease), color 160ms var(--at-ease);
+}
+
+.draw-retire:hover,
+.draw-pro .draw-retire:hover {
+  background: var(--at-danger-soft);
+  border-color: var(--at-danger);
+  color: var(--at-danger);
+}
+
+.draw-retire:active,
+.draw-finish:active {
+  transform: translateY(1px);
+}
+
+/* Pro Layers Panel (cleanly between Finish and Retire) */
+.pro-layers {
+  order: 2;
+  background: var(--at-surface);
+  border: 1px solid var(--at-border);
+  border-radius: 10px;
+  margin-top: 2px;
+}
+
+.pro-layers summary {
+  color: var(--at-ink);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 12px;
+}
+
+.pro-layers summary span {
+  background: #ffffff;
+  border: 1px solid var(--at-border);
+  color: var(--at-accent);
+  font-weight: 700;
+}
+
+.pro-layer-row {
+  background: #ffffff;
+  border: 1px solid var(--at-border);
+  border-radius: 7px;
+}
+
+.pro-layer-active {
+  background: var(--at-accent-soft);
+  border-color: var(--at-accent);
+  box-shadow: inset 3px 0 0 var(--at-accent);
+}
+
+.draw-dialog-finish {
+  background: var(--at-accent);
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draw-color,
+  .draw-tool-button,
+  .draw-finish,
+  .draw-retire {
+    transition: none !important;
+  }
+}

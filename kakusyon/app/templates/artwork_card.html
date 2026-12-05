@@ -3,7 +3,7 @@
 <article class="artwork-card-shell">
     <a class="artwork-card" href="{{ url_for('item_detail', id=artwork.id) }}">
         {% if artwork.image_path %}
-            <div class="artwork-museum-frame artwork-watermark">
+            <div class="artwork-museum-frame artwork-watermark" style="view-transition-name: artwork-frame-{{ artwork.id }};">
                 <img class="artwork-card-image" src="{{ url_for('get_drawing', filename=artwork.image_path) }}" alt="" loading="lazy">
             </div>
         {% endif %}
@@ -22,7 +22,7 @@
             </div>
         </div>
     </a>
-    <form method="{{ 'post' if session.get('user_id') else 'get' }}" action="{{ url_for('remove_favorite' if artwork.favorite else 'favorite') if session.get('user_id') else url_for('login_page') }}">
+    <form method="{{ 'post' if session.get('user_id') else 'get' }}" action="{{ url_for('remove_favorite' if artwork.favorite else 'favorite') if session.get('user_id') else url_for('login_page') }}"{% if session.get('user_id') %} data-favorite-toggle data-add-url="{{ url_for('favorite') }}" data-remove-url="{{ url_for('remove_favorite') }}"{% endif %}>
         <input type="hidden" name="art_id" value="{{ artwork.id }}">
         <input type="hidden" name="action" value="{{ 'remove' if artwork.favorite else 'add' }}">
         <button class="mobile-favorite" type="submit" aria-label="お気に入りを変更" aria-pressed="{{ 'true' if artwork.favorite else 'false' }}">

@@ -64,6 +64,7 @@
                 {% for artwork in visible_artworks %}{{ artwork_card(artwork) }}{% endfor %}
             </div>
             <script type="module" src="{{ url_for('static', filename='js/auction-countdown.js') }}"></script>
+            <script defer src="{{ url_for('static', filename='js/favorite-toggle.js') }}"></script>
         {% else %}
             <p class="empty">表示できる作品はありません。</p>
         {% endif %}

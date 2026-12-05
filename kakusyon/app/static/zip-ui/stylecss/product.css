@@ -2,6 +2,26 @@
 
 
 
+@view-transition {
+  navigation: auto;
+}
+::view-transition-group(*) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 .artwork-page {
 
   min-height: 100vh;
@@ -1071,4 +1091,51 @@
   border-color: #c94c50;
   background: #c94c50;
   color: white;
+}
+
+/* Tabular numerals for auction price, countdown, and bid input */
+.auction-price-line > strong,
+.auction-time strong,
+.bid-input-wrapper input {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Quick-increment bid buttons (+100pt / +500pt / +1,000pt) */
+.bid-quick-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+  margin-bottom: 10px;
+}
+.bid-step-button {
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid #b8cac6;
+  border-radius: 6px;
+  background: #f5f9f8;
+  color: #184956;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease, transform 150ms ease;
+}
+.bid-step-button:hover:not(:disabled) {
+  background: #e4f2ef;
+  border-color: #176378;
+  color: #114350;
+}
+.bid-step-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.bid-step-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bid-step-button {
+    transition: none !important;
+  }
 }

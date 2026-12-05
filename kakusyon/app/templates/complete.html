@@ -63,7 +63,9 @@
           aria-label="完成した作品と出品情報"
         >
 
-          <div class="complete-preview">
+          <div class="complete-preview" id="complete-framing-stage">
+            <div class="complete-picture-lamp" aria-hidden="true"></div>
+            <div class="complete-spotlight-beam" aria-hidden="true"></div>
             <div
               id="complete-image-frame"
               class="artwork-museum-frame complete-frame"
@@ -73,6 +75,11 @@
                 id="complete-image"
                 alt="完成した描画作品"
               />
+              <span class="complete-frame-sheen" aria-hidden="true"></span>
+            </div>
+            <div id="complete-framing-caption" class="complete-framing-caption" hidden>
+              <span>額装が完了しました</span>
+              <button type="button" id="complete-framing-replay" class="complete-framing-replay">もう一度見る</button>
             </div>
 
             <div

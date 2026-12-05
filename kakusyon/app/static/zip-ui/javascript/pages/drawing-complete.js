@@ -129,7 +129,28 @@ document.querySelector("#complete-empty").hidden = Boolean(image);
 
 
 
-if (image) document.querySelector("#complete-image").src = image;
+const framingStage = document.querySelector("#complete-framing-stage");
+const framingCaption = document.querySelector("#complete-framing-caption");
+const framingReplay = document.querySelector("#complete-framing-replay");
+
+function playFramingReveal() {
+  if (!framingStage || !image) return;
+  framingStage.classList.add("is-framed");
+  framingStage.classList.remove("is-framing-play");
+  void framingStage.offsetWidth;
+  framingStage.classList.add("is-framing-play");
+}
+
+if (image) {
+  const completeImage = document.querySelector("#complete-image");
+  completeImage.src = image;
+  if (framingCaption) framingCaption.hidden = false;
+  requestAnimationFrame(playFramingReveal);
+}
+
+if (framingReplay) {
+  framingReplay.addEventListener("click", playFramingReveal);
+}
 
 
 

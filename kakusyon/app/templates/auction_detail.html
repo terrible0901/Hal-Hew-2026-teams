@@ -70,7 +70,7 @@
         </nav>
         <section class="artwork-main-panel">
           <div class="artwork-image-panel">
-            <div class="artwork-museum-frame artwork-watermark">
+            <div class="artwork-museum-frame artwork-watermark" style="view-transition-name: artwork-frame-{{ result.auction_id or (request.args.get('id')|int) }};">
               <img
                 id="artwork-image" data-original-size="{{ 1024 if result.has_files else '' }}"
                 {% if result.image_path %}src="{{ url_for('get_drawing', filename=result.image_path) }}"{% else %}hidden{% endif %}
@@ -150,6 +150,11 @@
                     /><span>pt</span></span
                   ></label
                 >
+                <div class="bid-quick-steps" role="group" aria-label="入札金額を加算">
+                  <button type="button" class="bid-step-button" data-bid-step="100" {% if at_limit %}disabled{% endif %}>+100pt</button>
+                  <button type="button" class="bid-step-button" data-bid-step="500" {% if at_limit %}disabled{% endif %}>+500pt</button>
+                  <button type="button" class="bid-step-button" data-bid-step="1000" {% if at_limit %}disabled{% endif %}>+1,000pt</button>
+                </div>
                 <button
                   type="submit"
                   class="bid-submit"
@@ -243,6 +248,7 @@
           </div>
         </dialog>
         <script type="module" src="{{ url_for('static', filename='js/artwork-detail.js') }}"></script>
+        <script defer src="{{ url_for('static', filename='js/favorite-toggle.js') }}"></script>
         {% endif %}
       </div>
     </main>
