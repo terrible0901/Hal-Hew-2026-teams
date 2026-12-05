@@ -5,7 +5,7 @@
 # 残高・ロック・返還・落札確定の具体的な処理は競売／取消サービスへ委ねる。
 # 詳細は「設計・要件/関数定義.md」と「設計・要件/仕様決定事項-2026-10-26.md」を参照。
 
-from flask import redirect, render_template, request, session, url_for, abort
+from flask import jsonify, redirect, render_template, request, session, url_for, abort
 
 from app.common import app,connect_sql, account_cursor
 
@@ -71,4 +71,4 @@ def auction_state(auction):
         row = cur.fetchone()
     if not row:
         abort(404)
-    return row
+    return jsonify(row)
