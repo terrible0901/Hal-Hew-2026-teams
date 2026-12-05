@@ -9,7 +9,7 @@ from flask import flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.common import app,connect_sql
-from kakusyon.app.services.wallet_service import sign_up_gift
+from app.services.wallet_service import sign_up_gift
 
 @app.route('/sign_up', methods=['POST']) #signup
 def sign_up() :
@@ -43,12 +43,16 @@ def sign_up() :
     cursor.execute(query,params)
     conn.commit()
     user_id = cursor.lastrowid
-    cursor.close()
-    conn.close()
+    
     session['user_id'] = user_id
     session['username'] = username
     session['disp_name'] = disp_name
-    sign_up_gift()
+
+    cursor.close()
+    conn.close()
+
+    sign_up_gift() # 今回新登録するとすぐギフトもらえます。
+
     flash("Account created successfully!", "success")
 
     return redirect(url_for("index"))
