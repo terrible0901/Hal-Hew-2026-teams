@@ -163,7 +163,6 @@ CREATE TABLE wallet_transactions (
     CONSTRAINT fk_wallet_artist
         Foreign Key (artist_id) 
         REFERENCES artworks(artist_id),
-    
     CONSTRAINT fk_wallet_related_auction
         FOREIGN KEY (related_auction_id)
         REFERENCES auctions(id),
