@@ -295,7 +295,7 @@ startButton.addEventListener("click", () => {
 
   const query = new URLSearchParams({
 
-    time: {30: "short", 60: "mid"}[seconds] ?? String(seconds),
+    time: {30: "short", 60: "mid", 3600: "long"}[seconds] ?? "mid",
 
 
 
