@@ -8,6 +8,8 @@
 from flask import jsonify, redirect, render_template, request, session, url_for, abort
 
 from app.common import app,connect_sql, account_cursor
+from app.services.auction_service import BidError, place_bid
+from mysql.connector import Error as DatabaseError
 
 
 @app.route('/item_detail')
@@ -45,20 +47,23 @@ def item_detail():
 
 @app.route('/post_bid', methods=['POST'])
 def post_bid():
-    art_id = request.form.get('art_id')
-    bid_amount = request.form.get('bid_amount')
+    # 追記：従来の単純INSERTを、ポイント処理を含むサービスへ接続する。
     user_id = session.get('user_id')
-
-    query = 'INSERT INTO bids (auction_id,bidder_id,bid_amount) VALUES (%s,%s,%s)'
-    params = (art_id,user_id,bid_amount)
-
-    conn = connect_sql()
-    cursor = conn.cursor()
-    cursor.execute(query,params)
-    conn.commit()
-    cursor.close()
-    conn.close()
-    return redirect(url_for('index'))
+    if not user_id:
+        return jsonify(error="ログインしてください。"), 401
+    try:
+        result = place_bid(
+            request.form.get('auction_id') or request.form.get('art_id'),
+            user_id, request.form.get('bid_amount'), request.form.get('seen_price'),
+        )
+    except BidError as exc:
+        return jsonify(error=str(exc)), exc.status
+    except DatabaseError as exc:
+        if exc.errno in (1205, 1213):
+            return jsonify(error="入札が混み合っています。最新価格を確認して再試行してください。"), 409
+        app.logger.exception("手動入札のDB処理に失敗しました")
+        return jsonify(error="入札を処理できませんでした。"), 500
+    return jsonify(ok=True, **result)
 
 # 追記（作品詳細）: 再読み込みせず価格・残り時間・確定済みの結果を表示するための参照専用API。
 # 元の入札・精算処理には介入せず、DBに記録された状態を返す。
