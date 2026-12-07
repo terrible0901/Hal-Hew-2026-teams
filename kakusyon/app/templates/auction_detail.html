@@ -16,6 +16,7 @@
       rel="stylesheet"
       href="/static/zip-ui/stylecss/pages/product-detail.css"
     />
+    <style>@view-transition { navigation: auto; }</style>
 
     <link rel="icon" type="image/svg+xml" href="/static/img/artoak-icon.svg">
     {% if not session.get('user_id') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/login-dialog.css') }}">{% endif %}

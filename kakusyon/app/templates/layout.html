@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ page_title }} | ART OAK</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+    <style>@view-transition { navigation: auto; }</style>
     {% block page_styles %}{% endblock %}
     <link rel="icon" type="image/svg+xml" href="/static/img/artoak-icon.svg">
 {% if not session.get('user_id') and not auth_page %}<link rel="stylesheet" href="{{ url_for('static', filename='css/login-dialog.css') }}">{% endif %}
