@@ -5,7 +5,7 @@
 # 詳細は「設計・要件/関数定義.md」と「設計・要件/仕様決定事項-2026-10-26.md」を参照。
 
 import os, uuid
-from flask import jsonify, request, send_from_directory
+from flask import current_app, jsonify, request, send_from_directory
 from app.common import app
 
 app.config["MAX_CONTENT_LENGTH"] = 5*1024*1024 
@@ -16,6 +16,15 @@ def save_image(file_storage) -> str:
     filename = f"{uuid.uuid4().hex}.png"
     file_storage.save(os.path.join(UPLOAD_DIR, filename))
     return filename #change to cloud key when cloud has been made
+
+def delete_image(filename):
+    path = os.path.join(UPLOAD_DIR, filename)
+    try:
+        os.remove(path)
+    except FileNotFoundError:
+        current_app.logger.warning("image not found: %s", path)
+    except OSError:
+        current_app.logger.exception("could not delete %s", path)
 
 @app.route('/upload_image', methods=['POST'])
 def upload_image():
