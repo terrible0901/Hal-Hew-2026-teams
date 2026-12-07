@@ -11,7 +11,7 @@ from datetime import datetime,timedelta
 from flask import jsonify, redirect, render_template, url_for,request,session
 
 from app.common import app,connect_sql
-from app.services.image_service import save_image
+from app.services.image_service import delete_image, save_image
 
 @app.route('/draw/setup')
 def setup() :
@@ -75,9 +75,11 @@ def post_art() :
 
     except Exception :
         conn.rollback()
+        app.logger.exception("post_art failed")
+        delete_image(file)
         cursor.close()
         conn.close()
-        return jsonify(error='db error'),500
+        return jsonify(error='db error'), 500
 
     conn.commit()
     cursor.close()
