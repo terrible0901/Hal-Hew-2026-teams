@@ -10,12 +10,12 @@ import {
 
 
 import {
-
-
-
   storageKeys,
-
 } from "../features/local-storage.js";
+
+import {
+  draftCreationStorageKey,
+} from "../features/listing-metadata.js";
 
 
 
@@ -44,9 +44,13 @@ let theme = "food";
 
 const errorMessage = document.querySelector("#complete-error");
 
-
-
 const saveButton = document.querySelector("#complete-save");
+
+const publishForm = document.querySelector("#complete-publish");
+
+const publishButton = document.querySelector("#complete-publish-button");
+
+const publishLabel = publishButton?.querySelector(".complete-publish-label");
 
 
 
@@ -156,6 +160,10 @@ if (framingReplay) {
 
 saveButton.disabled = !image;
 
+if (publishButton) {
+  publishButton.disabled = !image;
+}
+
 
 
 
@@ -203,4 +211,173 @@ updateDescriptionCount();
 
 
 
-// document.querySelector("#complete-publish").addEventListener("submit", (event) => event.preventDefault());
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const ALLOWED_MINUTES = new Set([5, 10, 15, 20]);
+const PUBLISH_ERROR_MESSAGES = {
+  "invalid duration": "開催時間は5・10・15・20分から選択してください。",
+  "invalid image": "PNG画像の送信に失敗しました。もう一度お試しください。",
+  "db error":
+    "出品の保存中にエラーが発生しました。描画画面からやり直すか、時間をおいて再度お試しください。",
+};
+
+async function toPngBlob(source) {
+  const response = await fetch(source);
+  if (!response.ok) {
+    throw new Error("image_load_failed");
+  }
+  const blob = await response.blob();
+  if (blob.type === "image/png" && blob.size > 0) {
+    return blob;
+  }
+
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("image_decode_failed"));
+      el.src = objectUrl;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth || img.width;
+    canvas.height = img.naturalHeight || img.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      throw new Error("canvas_context_unavailable");
+    }
+    ctx.drawImage(img, 0, 0);
+    const pngBlob = await new Promise((resolve) =>
+      canvas.toBlob(resolve, "image/png"),
+    );
+    if (!pngBlob || pngBlob.size === 0) {
+      throw new Error("png_encode_failed");
+    }
+    return pngBlob;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+function clearDraftStorage() {
+  try {
+    sessionStorage.removeItem(storageKeys.lastDrawing);
+    sessionStorage.removeItem(storageKeys.lastTheme);
+    sessionStorage.removeItem(storageKeys.lastDrawingDuration);
+    sessionStorage.removeItem(draftCreationStorageKey);
+  } catch {
+    // Ignore storage cleanup failures after a successful server save.
+  }
+}
+
+let isPublishing = false;
+
+if (publishForm && publishButton) {
+  const defaultPublishText =
+    publishLabel?.textContent?.trim() || "作品を出品する";
+
+  publishForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (isPublishing) return;
+
+    setError("");
+    updateDescriptionCount();
+
+    if (!publishForm.reportValidity()) return;
+
+    if (!image) {
+      setError("作品データがありません。描画画面から作品を完成させてください。");
+      publishButton.disabled = true;
+      return;
+    }
+
+    const formData = new FormData(publishForm);
+    const title = String(formData.get("title") ?? "").trim();
+    if (!title) {
+      setError("作品名を入力してください。");
+      publishForm.elements.title?.focus();
+      return;
+    }
+    formData.set("title", title);
+
+    const minutes = Number(formData.get("minutes"));
+    if (!ALLOWED_MINUTES.has(minutes)) {
+      setError(PUBLISH_ERROR_MESSAGES["invalid duration"]);
+      return;
+    }
+
+    isPublishing = true;
+    let navigating = false;
+    publishButton.disabled = true;
+    publishButton.setAttribute("aria-busy", "true");
+    if (publishLabel) {
+      publishLabel.textContent = "出品中…";
+    }
+
+    try {
+      const pngBlob = await toPngBlob(image);
+      if (pngBlob.size > MAX_UPLOAD_BYTES) {
+        setError("画像サイズが上限（5MB）を超えているため出品できません。");
+        return;
+      }
+
+      formData.set("image", pngBlob, "drawing.png");
+
+      const actionUrl = publishForm.getAttribute("action") || "/post_art";
+      const response = await fetch(actionUrl, {
+        method: "POST",
+        body: formData,
+        credentials: "same-origin",
+      });
+
+      const contentType = response.headers.get("content-type") ?? "";
+      if (response.redirected && !contentType.includes("application/json")) {
+        navigating = true;
+        window.location.assign(response.url);
+        return;
+      }
+
+      let payload = null;
+      if (contentType.includes("application/json")) {
+        try {
+          payload = await response.json();
+        } catch {
+          payload = null;
+        }
+      }
+
+      if (response.status === 413) {
+        setError("画像サイズが上限（5MB）を超えているため出品できません。");
+        return;
+      }
+
+      if (!response.ok || !payload?.ok) {
+        const message =
+          PUBLISH_ERROR_MESSAGES[payload?.error] ??
+          "作品の出品に失敗しました。通信状況を確認してもう一度お試しください。";
+        setError(message);
+        return;
+      }
+
+      clearDraftStorage();
+      navigating = true;
+      const destination =
+        typeof payload.redirect === "string" && payload.redirect
+          ? payload.redirect
+          : "/";
+      window.location.assign(destination);
+    } catch {
+      setError(
+        "作品の出品に失敗しました。通信状況を確認してもう一度お試しください。",
+      );
+    } finally {
+      if (!navigating) {
+        isPublishing = false;
+        publishButton.disabled = !image;
+        publishButton.removeAttribute("aria-busy");
+        if (publishLabel) {
+          publishLabel.textContent = defaultPublishText;
+        }
+      }
+    }
+  });
+}

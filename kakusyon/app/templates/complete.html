@@ -95,9 +95,11 @@
             class="complete-form"
             action="/post_art"
             method="post"
+            enctype="multipart/form-data"
           >
             <div class="complete-form-heading">
-              <h1>出品情報</h1><p>{% if session.get("user_id") %}作品の出品は正式保存の接続待ちです。{% else %}出品にはログインしてから描画してください。{% endif %}</p>
+              <h1>出品情報</h1>
+              {% if not session.get("user_id") %}<p>出品にはログインしてから描画してください。</p>{% endif %}
 
               <span
                 id="complete-theme"
@@ -199,6 +201,7 @@
               id="complete-publish-button"
               type="submit"
               class="complete-publish-button"
+              disabled
             >
               <svg
                 viewBox="0 0 24 24"
@@ -214,7 +217,7 @@
                   r="1"
                 />
               </svg>
-              作品を出品する
+              <span class="complete-publish-label">作品を出品する</span>
             </button>
             <button
               id="complete-save"
