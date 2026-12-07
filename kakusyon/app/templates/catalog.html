@@ -51,11 +51,24 @@
                 <h1 id="catalog-title">{{ '検索結果' if request.args.get('search') else '注目の作品' }}</h1>
                 <span>{{ visible_artworks | length }}件</span>
             </div>
-            <div class="duration-tabs" role="group" aria-label="描画時間">
-                {% for value, label in [('', '全商品'), ('30', '30秒'), ('60', '1分'), ('3600', '1時間')] %}
-                    <a href="{{ url_for('index', duration=value or none, category=request.args.get('category'), search=request.args.get('search')) }}"
-                       {% if value == duration %}aria-current="true"{% endif %}>{{ label }}</a>
-                {% endfor %}
+            <div class="catalog-controls">
+                <div class="duration-tabs" role="group" aria-label="描画時間">
+                    {% for value, label in [('', '全商品'), ('30', '30秒'), ('60', '1分'), ('3600', '1時間')] %}
+                        <a href="{{ url_for('index', duration=value or none, category=request.args.get('category'), search=request.args.get('search')) }}"
+                           {% if value == duration %}aria-current="true"{% endif %}>{{ label }}</a>
+                    {% endfor %}
+                </div>
+                <label class="catalog-sort">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m3 8 4-4 4 4M7 4v16M21 16l-4 4-4-4M17 20V4" />
+                    </svg>
+                    <span class="ad-screen-reader">並び替え</span>
+                    <select id="catalog-sort" data-catalog-sort aria-label="並び替え">
+                        <option value="ending">終了が近い順</option>
+                        <option value="price-asc">価格が安い順</option>
+                        <option value="price-desc">価格が高い順</option>
+                    </select>
+                </label>
             </div>
         </div>
         {% if visible_artworks %}
@@ -64,6 +77,7 @@
                 {% for artwork in visible_artworks %}{{ artwork_card(artwork) }}{% endfor %}
             </div>
             <script type="module" src="{{ url_for('static', filename='js/auction-countdown.js') }}"></script>
+            <script defer src="{{ url_for('static', filename='js/catalog-sort.js') }}"></script>
             <script defer src="{{ url_for('static', filename='js/favorite-toggle.js') }}"></script>
         {% else %}
             <p class="empty">表示できる作品はありません。</p>

@@ -1,6 +1,6 @@
 {% from 'remaining_time.html' import remaining_time %}
 {% macro artwork_card(artwork, related=false) %}
-<article class="artwork-card-shell">
+<article class="artwork-card-shell" data-price="{{ artwork.current_price }}" data-remaining="{{ artwork.remaining_time.total_seconds()|int if artwork.remaining_time is not none else 2147483647 }}">
     <a class="artwork-card" href="{{ url_for('item_detail', id=artwork.id) }}">
         {% if artwork.image_path %}
             <div class="artwork-museum-frame artwork-watermark"{% if not related %} style="view-transition-name: artwork-frame-{{ artwork.id }};"{% endif %}>
