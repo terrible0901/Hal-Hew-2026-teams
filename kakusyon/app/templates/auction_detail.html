@@ -137,7 +137,9 @@
               {% if result.auction_status == 'active' and result.remaining_time and result.remaining_time.total_seconds() > 0 and session.get('user_id') != result.artist_id %}
               {% set bid_limit = 2147483647 %}
               {% set at_limit = result.current_price >= bid_limit %}
-              <form data-bid-form {% if session.get('user_id') %}method="dialog" data-action="bid" data-confirm="この金額で入札しますか？"{% else %}action="{{ url_for('login_page') }}" method="get"{% endif %}>
+              <form data-bid-form {% if session.get('user_id') %}action="{{ url_for('post_bid') }}" method="post" data-action="bid" data-confirm="この金額で入札しますか？"{% else %}action="{{ url_for('login_page') }}" method="get"{% endif %}>
+                <input type="hidden" name="auction_id" value="{{ result.auction_id or (request.args.get('id')|int) }}">
+                <input type="hidden" name="art_id" value="{{ result.auction_id or (request.args.get('id')|int) }}">
                 <input type="hidden" name="seen_price" value="{{ result.current_price }}">
                 <label
                   >入札金額<span class="bid-input-wrapper"
@@ -164,13 +166,14 @@
                   {{ 'この金額で入札する' if session.get('user_id') else 'ログインして入札する' }}
                 </button>
               </form>
+              <p id="bid-error" class="artwork-error" role="alert" hidden></p>
+              <p id="bid-feedback" class="artwork-message" role="status" hidden></p>
               {% if session.get('user_id') %}
               <details><summary>自動入札{% if result.max_amount %}（上限 {{ result.max_amount }}pt）{% endif %}</summary>
                 <form method="dialog">
                   <label>上限額（pt）<input type="number" name="maximum" max="{{ bid_limit }}" min="{{ result.current_price + 1 }}" required {% if at_limit %}disabled{% endif %}></label>
-                  <button class="favorite-button" type="button" disabled>上限を設定</button>
-                  {% if result.max_amount %}<button class="favorite-button" type="button" disabled>自動入札を停止</button>{% endif %}
-                <small>自動入札の設定・停止は準備中です。</small>
+                  <button class="favorite-button" type="button">上限を設定</button>
+                  {% if result.max_amount %}<button class="favorite-button" type="button">自動入札を停止</button>{% endif %}
                 </form>
               </details>
               {% endif %}
@@ -242,10 +245,9 @@
         <dialog id="auction-confirm" class="cancel-dialog" aria-labelledby="confirm-heading" aria-describedby="confirm-description">
           <h2 id="confirm-heading"></h2>
           <p id="confirm-description"></p>
-          <p>確定処理は準備中です。</p>
           <div class="cancel-dialog-actions">
             <button type="button" id="keep-editing" autofocus>戻る</button>
-            <button type="button" id="confirm-action" disabled></button>
+            <button type="button" id="confirm-action"></button>
           </div>
         </dialog>
         <script type="module" src="{{ url_for('static', filename='js/artwork-detail.js') }}"></script>

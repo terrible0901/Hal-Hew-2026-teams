@@ -33,16 +33,67 @@ loadRelatedArtworks();
 const dialog = document.getElementById("auction-confirm");
 const confirmButton = document.getElementById("confirm-action");
 const backButton = document.getElementById("keep-editing");
+const bidError = document.getElementById("bid-error");
+const bidFeedback = document.getElementById("bid-feedback");
 const artworkTitle = document.querySelector("[data-art-title]").textContent;
 let pendingForm = null;
+let submittingBid = false;
+
+function setBidMessage({ error = "", success = "" } = {}) {
+    if (bidError) {
+        bidError.textContent = error;
+        bidError.hidden = !error;
+    }
+    if (bidFeedback) {
+        bidFeedback.textContent = success;
+        bidFeedback.hidden = !success;
+    }
+}
+
+function pulsePriceDisplay() {
+    const priceEl = document.querySelector("[data-auction-price]");
+    if (!priceEl) return;
+    priceEl.classList.remove("is-price-updated");
+    void priceEl.offsetWidth;
+    priceEl.classList.add("is-price-updated");
+}
+
+function syncBidPriceUI(newPrice, remaining = 1) {
+    const priceEl = document.querySelector("[data-auction-price]");
+    if (priceEl) {
+        priceEl.textContent = Number(newPrice).toLocaleString("ja-JP") + "pt";
+    }
+    const autoLimit = document.querySelector('input[name="maximum"]');
+    if (autoLimit) {
+        autoLimit.min = newPrice + 1;
+        autoLimit.disabled = remaining <= 0 || newPrice >= Number(autoLimit.max);
+    }
+    const form = document.querySelector("[data-bid-form]");
+    if (form) {
+        const amount = form.elements.bid_amount;
+        if (form.elements.seen_price) {
+            form.elements.seen_price.value = String(newPrice);
+        }
+        amount.min = newPrice + 1;
+        amount.disabled = remaining <= 0 || newPrice >= Number(amount.max);
+        amount.value = amount.disabled ? "" : String(newPrice + 1);
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = amount.disabled;
+        quickStepButtons.forEach((btn) => { btn.disabled = amount.disabled; });
+    }
+}
 
 document.querySelectorAll("form[data-confirm]").forEach(form => {
-    // #error 確定処理は担当者が実装中。確認と入力検証のみ有効にする。
     form.addEventListener("submit", event => {
         event.preventDefault();
+        if (submittingBid) return;
+        const action = form.dataset.action;
+        if (action === "bid") {
+            setBidMessage();
+            if (!form.reportValidity()) return;
+        }
         pendingForm = form;
         const fields = form.elements;
-        const action = form.dataset.action;
         let detail = "「" + artworkTitle + "」の出品を取り消します。";
         if (action === "bid") {
             detail = "「" + artworkTitle + "」に" + Number(fields.bid_amount.value).toLocaleString("ja-JP") + "ptで入札します。";
@@ -52,12 +103,89 @@ document.querySelectorAll("form[data-confirm]").forEach(form => {
         dialog.querySelector("h2").textContent = form.dataset.confirm;
         dialog.querySelector("p").textContent = detail;
         confirmButton.textContent = {bid:"入札する", cancel:"取り消す", relist:"再出品する"}[action];
+        confirmButton.dataset.mode = action;
+        confirmButton.disabled = false;
         backButton.textContent = action === "cancel" ? "出品を続ける" : "戻る";
         dialog.showModal();
     });
 });
 
-backButton.addEventListener("click", () => dialog.close());
+confirmButton.addEventListener("click", async () => {
+    if (submittingBid || !pendingForm || pendingForm.dataset.action !== "bid") return;
+    const form = pendingForm;
+    submittingBid = true;
+    confirmButton.disabled = true;
+    backButton.disabled = true;
+    confirmButton.textContent = "入札中…";
+    setBidMessage();
+
+    try {
+        const actionUrl = form.getAttribute("action") || "/post_bid";
+        const response = await fetch(actionUrl, {
+            method: "POST",
+            body: new FormData(form),
+            credentials: "same-origin",
+        });
+
+        const contentType = response.headers.get("content-type") || "";
+        if (response.redirected && !contentType.includes("application/json")) {
+            if (response.url.includes("login=required") || response.url.includes("/login_page")) {
+                window.location.assign(response.url);
+                return;
+            }
+            dialog.close();
+            setBidMessage({ success: "入札を送信しました。" });
+            refreshAuction();
+            return;
+        }
+
+        const payload = contentType.includes("application/json")
+            ? await response.json().catch(() => null)
+            : null;
+
+        if (!response.ok || !payload?.ok) {
+            dialog.close();
+            const message =
+                typeof payload?.error === "string" && payload.error
+                    ? payload.error
+                    : "入札を処理できませんでした。時間をおいて再度お試しください。";
+            setBidMessage({ error: message });
+            if (response.status === 409) {
+                refreshAuction();
+            }
+            return;
+        }
+
+        dialog.close();
+        const nextPrice = Number(payload.current_price);
+        if (Number.isFinite(nextPrice)) {
+            syncBidPriceUI(nextPrice);
+            pulsePriceDisplay();
+        }
+        const parts = [`${Number(payload.current_price).toLocaleString("ja-JP")}pt で入札しました。`];
+        if (Number.isFinite(Number(payload.consumed_points)) && Number.isFinite(Number(payload.point_balance))) {
+            parts.push(
+                `（消費 ${Number(payload.consumed_points).toLocaleString("ja-JP")}pt・残り残高 ${Number(payload.point_balance).toLocaleString("ja-JP")}pt）`,
+            );
+        }
+        setBidMessage({ success: parts.join("") });
+    } catch {
+        dialog.close();
+        setBidMessage({ error: "通信エラーが発生しました。最新価格を確認して再度お試しください。" });
+    } finally {
+        submittingBid = false;
+        backButton.disabled = false;
+        confirmButton.textContent = "入札する";
+        confirmButton.disabled = false;
+    }
+});
+
+backButton.addEventListener("click", () => {
+    if (!submittingBid) dialog.close();
+});
+dialog.addEventListener("cancel", (event) => {
+    if (submittingBid) event.preventDefault();
+});
 dialog.addEventListener("close", () => { pendingForm = null; });
 window.addEventListener("pageshow", event => {
     if (event.persisted && dialog.open) dialog.close();
@@ -81,7 +209,13 @@ quickStepButtons.forEach((button) => {
     });
 });
 
+let refreshTimerId = null;
 async function refreshAuction() {
+    if (!deadline?.dataset.stateUrl) return;
+    if (refreshTimerId) {
+        window.clearTimeout(refreshTimerId);
+        refreshTimerId = null;
+    }
     try {
         if (document.hidden) return;
         const response = await fetch(deadline.dataset.stateUrl, {cache:"no-store"});
@@ -90,9 +224,14 @@ async function refreshAuction() {
         if (state.status !== deadline.dataset.initialState) { location.reload(); return; }
         document.querySelector("[data-auction-time]").textContent =
             state.remaining <= 0 ? "終了・結果確定待ち" : formatRemainingTime(state.remaining);
+        const form = document.querySelector("[data-bid-form]");
+        const prevSeen = form ? Number(form.elements.seen_price.value) : null;
+        const changed = prevSeen !== null && prevSeen !== state.current_price;
         document.querySelector("[data-auction-price]").textContent =
             Number(state.current_price).toLocaleString("ja-JP") + "pt";
-        const form = document.querySelector("[data-bid-form]");
+        if (changed) {
+            pulsePriceDisplay();
+        }
         const autoLimit = document.querySelector('input[name="maximum"]');
         if (autoLimit) {
             autoLimit.min = state.current_price + 1;
@@ -100,9 +239,8 @@ async function refreshAuction() {
         }
         if (form) {
             const amount = form.elements.bid_amount;
-            const changed = Number(form.elements.seen_price.value) !== state.current_price;
             if (changed || state.remaining <= 0) {
-                if (dialog.open && pendingForm === form) dialog.close();
+                if (dialog.open && pendingForm === form && !submittingBid) dialog.close();
                 form.elements.seen_price.value = state.current_price;
                 amount.min = state.current_price + 1;
                 amount.disabled = state.remaining <= 0 || state.current_price >= Number(amount.max);
@@ -112,6 +250,6 @@ async function refreshAuction() {
             }
         }
     } catch { /* The next refresh retries transient connection failures. */ }
-    finally { window.setTimeout(refreshAuction, 2500); }
+    finally { refreshTimerId = window.setTimeout(refreshAuction, 2500); }
 }
-if (deadline?.dataset.stateUrl) window.setTimeout(refreshAuction, 2500);
+if (deadline?.dataset.stateUrl) refreshTimerId = window.setTimeout(refreshAuction, 2500);

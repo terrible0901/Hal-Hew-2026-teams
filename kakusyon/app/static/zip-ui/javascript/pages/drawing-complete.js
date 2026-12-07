@@ -25,6 +25,8 @@ import {
 
 import { createDrawingSaveDialog } from "../common/image-save-dialog.js";
 
+import QRCode from "../common/qr-code.js";
+
 
 
 
@@ -167,22 +169,90 @@ if (publishButton) {
 
 
 
+const qrUploadCache = new Map();
+
+const flaskQrSaveClient = {
+  async save(framedImage, { signal } = {}) {
+    signal?.throwIfAborted();
+    if (qrUploadCache.has(framedImage)) {
+      return qrUploadCache.get(framedImage);
+    }
+
+    const pngBlob = await toPngBlob(framedImage);
+    signal?.throwIfAborted();
+    if (pngBlob.size > MAX_UPLOAD_BYTES) {
+      throw new Error(
+        "画像サイズが上限（5MB）を超えているためQR共有できません。端末に保存をご利用ください。",
+      );
+    }
+
+    const fd = new FormData();
+    fd.append("image", pngBlob, "drawing.png");
+
+    const response = await fetch("/upload_image", {
+      method: "POST",
+      body: fd,
+      credentials: "same-origin",
+      signal,
+    });
+    signal?.throwIfAborted();
+
+    const contentType = response.headers.get("content-type") ?? "";
+    if (response.redirected && !contentType.includes("application/json")) {
+      throw new Error(
+        "QR共有にはログインが必要です。ログイン後に再度お試しください。",
+      );
+    }
+
+    const payload = contentType.includes("application/json")
+      ? await response.json().catch(() => null)
+      : null;
+
+    if (response.status === 413) {
+      throw new Error(
+        "画像サイズが上限（5MB）を超えているためQR共有できません。",
+      );
+    }
+
+    if (!response.ok || !payload?.ok || typeof payload.filename !== "string") {
+      throw new Error(
+        "QR共有用の画像をアップロードできませんでした。端末に保存は引き続き利用できます。",
+      );
+    }
+
+    const link = new URL(
+      `/drawings/${encodeURIComponent(payload.filename)}`,
+      window.location.origin,
+    ).href;
+
+    const qr = await QRCode.toDataURL(link, {
+      width: 320,
+      margin: 4,
+      errorCorrectionLevel: "M",
+    });
+    signal?.throwIfAborted();
+
+    const result = {
+      id: payload.filename.replace(/\.png$/i, ""),
+      image: framedImage,
+      qr,
+      link,
+      revoked: false,
+      canRevoke: false,
+    };
+    qrUploadCache.set(framedImage, result);
+    return result;
+  },
+  async revoke() {
+    throw new Error("この環境ではQR共有の取り消しに対応していません。");
+  },
+};
+
 createDrawingSaveDialog({
-
   dialog: document.querySelector("#complete-save-dialog"),
-
-
-
   trigger: saveButton,
-
-
-
   getImage: () => image,
-
-
-
-  returnTo: "/draw/complete",
-
+  client: flaskQrSaveClient,
 });
 
 

@@ -342,7 +342,7 @@ export function createDrawingSaveDialog({
 
 
 
-    revoke.hidden = false;
+    revoke.hidden = result.canRevoke === false;
 
 
 

@@ -1091,6 +1091,28 @@
   border-color: #c94c50;
   background: #c94c50;
   color: white;
+  cursor: pointer;
+}
+#confirm-action[data-mode="bid"] {
+  border-color: #168076;
+  background: #168076;
+}
+#confirm-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.auction-price-line > strong.is-price-updated {
+  animation: artoak-price-pulse 680ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes artoak-price-pulse {
+  0% {
+    color: #0e7c71;
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 /* Tabular numerals for auction price, countdown, and bid input */
@@ -1137,5 +1159,8 @@
 @media (prefers-reduced-motion: reduce) {
   .bid-step-button {
     transition: none !important;
+  }
+  .auction-price-line > strong.is-price-updated {
+    animation: none !important;
   }
 }
