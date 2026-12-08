@@ -31,16 +31,12 @@ def index() :
         '''
 
         params = (user_id,)
-        conn = connect_sql()
-        cursor= conn.cursor(dictionary=True)
-        cursor.execute(query,params)
-        user_bids = cursor.fetchall()
-        cursor.close()
-        conn.close()
-
-
+        with account_cursor() as cursor:
+            cursor.execute(query,params)
+            user_bids = cursor.fetchall()
         return render_template('index.html', search_result=search_result,log_in=True,username=username,disp_name=disp_name,user_bids=user_bids)
     return render_template('index.html',search_result=search_result,log_in=False)
+
 def search() :
     # 検索機能
     search = request.args.get('search') #HTMLに検索バーに"search"のnameをつけてください
@@ -84,14 +80,16 @@ def visible_cards(rows):
     tags = set(request.args.getlist("tag", type=int))
     ids = tuple(row["id"] for row in rows)
     marks = ",".join(["%s"] * len(ids))
-    with account_cursor() as cur:
-        cur.execute(f"""SELECT a.id, art.category, t.tag_id,
-                    EXISTS(SELECT 1 FROM bookmarks b WHERE b.auction_id=a.id AND b.user_id=%s) AS favorite
-                    FROM auctions a JOIN artworks art ON art.id=a.artwork_id
-                    LEFT JOIN artwork_tags t ON t.artwork_id=art.id
-                    WHERE a.status='active' AND a.id IN ({marks})""", (user, *ids))
+    with account_cursor() as cursor:
+        cursor.execute(f'''
+        SELECT a.id, art.category, t.tag_id,
+        EXISTS(SELECT 1 FROM bookmarks b WHERE b.auction_id=a.id AND b.user_id=%s) AS favorite
+        FROM auctions a JOIN artworks art ON art.id=a.artwork_id
+        LEFT JOIN artwork_tags t ON t.artwork_id=art.id
+        WHERE a.status="active" AND a.id IN ({marks})
+        ''', (user, *ids))
         metadata = {}
-        for item in cur.fetchall():
+        for item in cursor.fetchall():
             info = metadata.setdefault(item["id"], (item["category"], item["favorite"], set()))     # pyright: ignore[reportArgumentType, reportCallIssue]
             info[2].add(item["tag_id"])                                                             # pyright: ignore[reportArgumentType, reportCallIssue]
     cards = []
@@ -163,6 +161,7 @@ def read_notifications():
         cur.execute("UPDATE notifications SET is_read=1 WHERE user_id=%s AND id<=%s",
                     (user, request.form.get("through", 0, type=int)))
     return redirect(url_for("index", view="notifications"))
+    
 
 # 追記（作品詳細と出品情報）: #21 の表示条件とタグ候補を元DBから読み取る。
 # 担当者が作業中の入札・出品処理は呼び出さない。

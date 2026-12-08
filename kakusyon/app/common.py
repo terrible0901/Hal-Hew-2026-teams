@@ -24,8 +24,8 @@ from contextlib import contextmanager
 
 
 @contextmanager
-def account_cursor(commit=False):
-    with connect_sql() as conn, conn.cursor(dictionary=True) as cursor:
+def account_cursor(commit=False, dict=True):
+    with connect_sql() as conn, conn.cursor(dictionary=dict) as cursor:
         try:
             yield cursor
             if commit:

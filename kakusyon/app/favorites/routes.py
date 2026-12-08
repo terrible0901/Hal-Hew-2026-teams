@@ -16,13 +16,9 @@ def favorite():
 
     query = 'INSERT INTO bookmarks (user_id,auction_id) VALUES (%s,%s)'
     params = (user_id,art_id)
-    conn = connect_sql()
-    cursor = conn.cursor()
-    cursor.execute(query,params)
-    conn.commit()
-    cursor.close()
-    conn.close()
-    
+    with account_cursor(commit=True) as cursor:
+        cursor.execute(query,params)
+        
     return redirect(url_for('item_detail', id=art_id))
 
 
