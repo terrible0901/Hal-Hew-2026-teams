@@ -86,7 +86,3 @@ def post_art() :
     conn.close()
 
     return jsonify(ok=True, redirect=url_for('index'))
-
-    # TO DO 自分用ノート、気にしないで
-    # image path masih unknown. harus cari tau krn NOT NULL
-    # pahami log in, session

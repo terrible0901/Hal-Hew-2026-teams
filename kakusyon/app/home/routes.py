@@ -68,12 +68,9 @@ def search() :
         params = (f'%{search}%',f'%{search}%')
 
     query += ' ORDER BY end_time ASC'
-    conn = connect_sql()
-    cursor = conn.cursor(dictionary=True)
-    cursor.execute(query, params)
-    result = cursor.fetchall()
-    cursor.close()
-    conn.close()
+    with account_cursor() as cursor:
+        cursor.execute(query, params)
+        result = cursor.fetchall()
     return result
 
 # 追記（一覧・マイページ）: 元の検索・入札履歴SQLを保ち、画面に必要な補足データだけ別に取得する。

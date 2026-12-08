@@ -36,12 +36,11 @@ def item_detail():
     '''
 
     params = (auc_id,)
-    conn = connect_sql()
-    cursor = conn.cursor(dictionary=True)
-    cursor.execute(query,params)
-    result = cursor.fetchone()
-    cursor.close()
-    conn.close()
+    with account_cursor() as cursor:
+        cursor.execute(query,params)
+        result = cursor.fetchone()
+        if not result:
+            abort(404)
     return render_template('auction_detail.html', result=result)
 
 
@@ -70,7 +69,7 @@ def post_bid():
 
 @app.get("/auction/<int:auction>/state")
 def auction_state(auction):
-    with account_cursor() as cur:
+    with account_cursor(commit=True) as cur:
         cur.execute("""SELECT current_price,status,winner_id,TIMESTAMPDIFF(SECOND,NOW(),end_time) AS remaining
                     FROM auctions WHERE id=%s""", (auction,))
         row = cur.fetchone()
