@@ -526,11 +526,350 @@
   color: #ffffff;
 }
 
+/* 8. Last-10-Seconds Countdown Heartbeat & Red Canvas Frame Pulse (Pattern 1) */
+.draw-frame {
+  transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.draw-shell.draw-urgent [data-timer-card].draw-timer-urgent {
+  background: #c82e39;
+  box-shadow: 0 0 0 2px rgba(233, 83, 85, 0.35), 0 8px 22px rgba(200, 46, 57, 0.28);
+}
+
+.draw-shell.draw-urgent.draw-urgent-tick [data-timer-card].draw-timer-urgent {
+  animation: artoak-timer-heartbeat 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.draw-shell.draw-urgent .draw-frame {
+  border-color: rgba(233, 83, 85, 0.78);
+  box-shadow:
+    0 0 0 3px rgba(233, 83, 85, 0.45),
+    0 0 32px rgba(233, 83, 85, 0.32),
+    0 18px 44px rgba(20, 52, 60, 0.14);
+}
+
+.draw-shell.draw-urgent.draw-urgent-tick .draw-frame {
+  animation: artoak-board-pulse 540ms ease-out;
+}
+
+.draw-shell.draw-critical.draw-urgent-tick .draw-frame {
+  animation: artoak-board-pulse-strong 480ms ease-out;
+}
+
+@keyframes artoak-timer-heartbeat {
+  0% {
+    transform: scale(1);
+  }
+  32% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes artoak-board-pulse {
+  0% {
+    box-shadow:
+      0 0 0 6px rgba(233, 83, 85, 0.72),
+      0 0 44px rgba(233, 83, 85, 0.46),
+      0 18px 44px rgba(20, 52, 60, 0.14);
+  }
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(233, 83, 85, 0.32),
+      0 0 18px rgba(233, 83, 85, 0.18),
+      0 18px 44px rgba(20, 52, 60, 0.14);
+  }
+}
+
+@keyframes artoak-board-pulse-strong {
+  0% {
+    box-shadow:
+      0 0 0 9px rgba(233, 52, 58, 0.88),
+      0 0 56px rgba(233, 52, 58, 0.58),
+      0 18px 44px rgba(20, 52, 60, 0.14);
+  }
+  100% {
+    box-shadow:
+      0 0 0 3px rgba(233, 52, 58, 0.44),
+      0 0 24px rgba(233, 52, 58, 0.24),
+      0 18px 44px rgba(20, 52, 60, 0.14);
+  }
+}
+
+/* 9. Upgraded 3-2-1-START! Opening Countdown */
+.draw-countdown {
+  background: rgba(14, 46, 54, 0.56);
+  backdrop-filter: blur(8px);
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.draw-countdown.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.draw-countdown.is-leaving .draw-countdown-panel {
+  transform: scale(1.08);
+  opacity: 0;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.draw-countdown-panel {
+  position: relative;
+  overflow: hidden;
+  width: min(100%, 400px);
+  padding: 36px 28px 28px;
+  gap: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 26px;
+  background: linear-gradient(180deg, #ffffff 0%, #f4faf8 100%);
+  box-shadow:
+    0 28px 80px rgba(8, 32, 40, 0.34),
+    0 0 0 1px rgba(22, 128, 118, 0.1);
+}
+
+.draw-countdown-panel::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 190px;
+  height: 190px;
+  margin: -95px 0 0 -95px;
+  border-radius: 50%;
+  border: 3px solid rgba(22, 128, 118, 0.34);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.draw-countdown[data-step="2"] .draw-countdown-panel::before {
+  border-color: rgba(217, 130, 24, 0.42);
+}
+
+.draw-countdown[data-step="1"] .draw-countdown-panel::before {
+  border-color: rgba(233, 83, 85, 0.48);
+}
+
+.draw-countdown[data-step="0"] .draw-countdown-panel::before {
+  border-color: rgba(22, 160, 142, 0.56);
+  box-shadow: 0 0 30px rgba(22, 160, 142, 0.25);
+}
+
+.draw-countdown.is-beat .draw-countdown-panel::before {
+  animation: artoak-countdown-ring 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.draw-countdown-panel p {
+  position: relative;
+  z-index: 2;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #eaf6f3;
+  color: #0e6f66;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.draw-countdown-panel strong {
+  position: relative;
+  z-index: 2;
+  min-height: 156px;
+  display: grid;
+  place-items: center;
+  font-size: 148px;
+  line-height: 1;
+  color: #176378;
+  animation: artoak-countdown-pop 540ms cubic-bezier(0.18, 0.89, 0.32, 1.28) both;
+}
+
+.draw-countdown[data-step="2"] .draw-countdown-panel strong {
+  color: #d98218;
+}
+
+.draw-countdown[data-step="1"] .draw-countdown-panel strong {
+  color: #e95355;
+}
+
+.draw-countdown[data-step="0"] .draw-countdown-panel strong {
+  font-size: 76px;
+  letter-spacing: 0.08em;
+  color: #0e8074;
+  text-shadow: 0 6px 20px rgba(14, 128, 116, 0.22);
+  animation: artoak-countdown-start 560ms cubic-bezier(0.18, 0.89, 0.32, 1.32) both;
+}
+
+.draw-countdown-panel span {
+  position: relative;
+  z-index: 2;
+  font-size: 15px;
+  font-weight: 800;
+  color: #46646c;
+}
+
+.draw-countdown-panel a {
+  position: relative;
+  z-index: 2;
+  margin-top: 4px;
+  color: #6b848b;
+  font-size: 13px;
+}
+
+@keyframes artoak-countdown-pop {
+  0% {
+    opacity: 0;
+    transform: scale(1.42) translateY(-8px);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.95) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes artoak-countdown-start {
+  0% {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes artoak-countdown-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.85);
+  }
+}
+
+/* 10. TIME UP! Diagonal Stamp Slam Overlay Before Curtain Unveiling */
+.draw-timeup {
+  position: fixed;
+  inset: 0;
+  z-index: 48;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(16, 36, 44, 0.42);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+}
+
+.draw-timeup.is-show {
+  animation: artoak-timeup-fade 220ms ease both;
+}
+
+.draw-timeup-panel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 26px 48px;
+  border: 5px solid #d62d36;
+  outline: 2px solid #d62d36;
+  outline-offset: -11px;
+  border-radius: 10px;
+  background: rgba(255, 252, 246, 0.94);
+  box-shadow:
+    0 22px 54px rgba(10, 26, 32, 0.34),
+    inset 0 0 0 1px rgba(214, 45, 54, 0.15);
+  text-align: center;
+  transform: rotate(-8deg);
+}
+
+.draw-timeup-panel::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 240px;
+  height: 240px;
+  margin: -120px 0 0 -120px;
+  border-radius: 50%;
+  border: 3px solid rgba(214, 45, 54, 0.48);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.draw-timeup.is-show .draw-timeup-panel {
+  animation: artoak-timeup-stamp 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.draw-timeup.is-show .draw-timeup-panel::before {
+  animation: artoak-countdown-ring 780ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.draw-timeup-panel strong {
+  position: relative;
+  z-index: 2;
+  font-size: clamp(46px, 7vw, 66px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  color: #d62d36;
+  text-shadow: 0 2px 0 rgba(214, 45, 54, 0.14);
+}
+
+@keyframes artoak-timeup-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes artoak-timeup-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.05) rotate(-18deg);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-6.5deg);
+  }
+  78% {
+    opacity: 1;
+    transform: scale(1.02) rotate(-8.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-8deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .draw-color,
   .draw-tool-button,
   .draw-finish,
-  .draw-retire {
+  .draw-retire,
+  .draw-frame,
+  .draw-countdown,
+  .draw-countdown.is-leaving .draw-countdown-panel {
     transition: none !important;
+  }
+  .draw-shell.draw-urgent.draw-urgent-tick [data-timer-card].draw-timer-urgent,
+  .draw-shell.draw-urgent.draw-urgent-tick .draw-frame,
+  .draw-shell.draw-critical.draw-urgent-tick .draw-frame,
+  .draw-countdown.is-beat .draw-countdown-panel::before,
+  .draw-countdown-panel strong,
+  .draw-timeup.is-show,
+  .draw-timeup.is-show .draw-timeup-panel,
+  .draw-timeup.is-show .draw-timeup-panel::before {
+    animation: none !important;
+  }
+  .draw-timeup.is-show {
+    opacity: 1;
   }
 }
