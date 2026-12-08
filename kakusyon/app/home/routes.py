@@ -4,9 +4,8 @@
 # 他人の下書き・非公開作品を表示しない。タグAND検索は検索機能と連携する。
 # 詳細は「設計・要件/関数定義.md」と「設計・要件/仕様決定事項-2026-10-26.md」を参照。
 
-from flask import render_template, request, session
-
-from app.common import app, connect_sql
+from flask import render_template, request, session, redirect, url_for
+from app.common import app, connect_sql, account_cursor
 
 @app.route('/')
 def index() :
@@ -78,8 +77,6 @@ def search() :
     return result
 
 # 追記（一覧・マイページ）: 元の検索・入札履歴SQLを保ち、画面に必要な補足データだけ別に取得する。
-from app.common import account_cursor
-
 
 @app.template_global()
 def visible_cards(rows):
@@ -98,8 +95,8 @@ def visible_cards(rows):
                     WHERE a.status='active' AND a.id IN ({marks})""", (user, *ids))
         metadata = {}
         for item in cur.fetchall():
-            info = metadata.setdefault(item["id"], (item["category"], item["favorite"], set()))
-            info[2].add(item["tag_id"])
+            info = metadata.setdefault(item["id"], (item["category"], item["favorite"], set()))     # pyright: ignore[reportArgumentType, reportCallIssue]
+            info[2].add(item["tag_id"])                                                             # pyright: ignore[reportArgumentType, reportCallIssue]
     cards = []
     for row in rows:
         info = metadata.get(row["id"])
@@ -116,42 +113,48 @@ def account_display_data():
         return {}
     view = request.args.get("view")
     user = session.get("user_id")
+
     if not view:
         with account_cursor() as cur:
             cur.execute("SELECT id,name FROM tags ORDER BY name")
             return {"tags": cur.fetchall(), "selected_tags": set(request.args.getlist("tag", type=int))}
+    
     if not user or view not in ("mypage", "bids", "favorites", "won", "wallet", "notifications", "profile"):
         return {}
+
     data = {"view": view}
+    
     with account_cursor() as cur:
         if view in ("mypage", "wallet"):
             cur.execute("""SELECT u.point_balance,
                         (SELECT COUNT(*) FROM bookmarks WHERE user_id=u.id) AS favorites,
                         (SELECT COUNT(*) FROM auctions WHERE status='ended' AND winner_id=u.id) AS won
                         FROM users u WHERE id=%s""", (user,))
-            data["account"] = cur.fetchone()
+            data["account"] = cur.fetchone()                                                        # pyright: ignore[reportArgumentType, reportCallIssue]
+        
         if view in ("mypage", "bids"):
             cur.execute("""SELECT DISTINCT a.id,a.status,a.winner_id FROM auctions a
                         JOIN bids b ON b.auction_id=a.id WHERE b.bidder_id=%s""", (user,))
-            data["bid_outcomes"] = {r["id"]: r for r in cur.fetchall()}
+            data["bid_outcomes"] = {r["id"]: r for r in cur.fetchall()}                             # pyright: ignore[reportArgumentType, reportCallIssue]
+        
         if view in ("favorites", "won"):
             where = ("EXISTS(SELECT 1 FROM bookmarks b WHERE b.auction_id=a.id AND b.user_id=%s)"
                      if view == "favorites" else "a.status='ended' AND a.winner_id=%s")
             cur.execute("""SELECT a.id,art.title,art.image_path,u.disp_name AS artist_name,a.current_price
                         FROM auctions a JOIN artworks art ON art.id=a.artwork_id
                         JOIN users u ON u.id=art.artist_id WHERE """ + where + " ORDER BY a.end_time DESC,a.id DESC", (user,))
-            data["gallery"] = cur.fetchall()
+        data["gallery"] = cur.fetchall()                                                                # pyright: ignore[reportArgumentType, reportCallIssue]
         if view == "wallet":
             cur.execute("SELECT * FROM wallet_transactions WHERE user_id=%s ORDER BY id DESC", (user,))
-            data["ledger"] = cur.fetchall()
+            data["ledger"] = cur.fetchall()                                                         # pyright: ignore[reportArgumentType, reportCallIssue]
         if view == "notifications":
             cur.execute("SELECT * FROM notifications WHERE user_id=%s ORDER BY id DESC", (user,))
-            data["notices"] = cur.fetchall()
+            data["notices"] = cur.fetchall()                                                        # pyright: ignore[reportArgumentType, reportCallIssue]
     return data
 
 
 # 追記（通知一覧）: 表示時点までの本人宛の通知だけを既読にする。
-from flask import redirect, url_for
+
 
 
 @app.post("/notifications/read")
