@@ -3,7 +3,6 @@ CREATE DATABASE IF NOT EXISTS hew;
 USE hew;
 
 ALTER DATABASE hew CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-ALTER TABLE hew.artworks CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 
 CREATE TABLE users (
     id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
@@ -287,3 +286,5 @@ CREATE TABLE artwork_tags (
     UNIQUE INDEX idx_artworkid_tag (artwork_id, tag_id),
     INDEX idx_tag_artwork (tag_id, artwork_id)
 );
+
+ALTER TABLE hew.artworks CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
