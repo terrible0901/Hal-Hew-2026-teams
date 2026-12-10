@@ -1,4 +1,6 @@
 .vscode/
+.env
+venv/
 __pycache__/
 kakusyon/app/services/art/
-kakusyon/TODO.txt
+kakusyon/TODO.txt.env
