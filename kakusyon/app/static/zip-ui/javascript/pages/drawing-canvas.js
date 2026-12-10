@@ -471,6 +471,10 @@ export async function initDrawingPage() {
 
   };
 
+  let lastUrgentSecond = null;
+  let lastCountdownBeat = null;
+  let countdownHideTimer = null;
+
 
 
   let mobile = false;
@@ -2423,24 +2427,52 @@ export async function initDrawingPage() {
   let frozen = false;
   let saving = false;
 
-  async function complete() {
+  async function complete({ timeUp = false } = {}) {
     if (saving) return;
     saving = true;
     const button = element("confirm-finish");
     button.disabled = true;
+    const timeupOverlay = element("drawing-timeup");
+    const startedAt = Date.now();
     try {
       finishStroke();
       engine.commitLayerOpacity();
       engine.compose();
       frozen = true;
+      if (timeUp && timeupOverlay) {
+        if (dialogKind !== null) {
+          const openEl = element(dialogKind + "-dialog");
+          if (openEl?.open) openEl.close();
+          dialogKind = null;
+        }
+        timeupOverlay.hidden = false;
+        timeupOverlay.classList.remove("is-show");
+        void timeupOverlay.offsetWidth;
+        timeupOverlay.classList.add("is-show");
+      }
       const image = canvas.toDataURL("image/png");
       sessionStorage.setItem(storageKeys.lastDrawing, image);
       sessionStorage.setItem(draftCreationStorageKey, encodeDraftCreation(image, new Date().toISOString()));
       sessionStorage.setItem(storageKeys.lastDrawingDuration, encodeDraftDuration(image, duration));
       sessionStorage.setItem(storageKeys.lastTheme, theme.id);
       if (cache) await cache.clear().catch(() => {});
+      if (timeUp) {
+        const reduced =
+          typeof window.matchMedia === "function" &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const holdMs = reduced ? 350 : 1200;
+        const waitMs = Math.max(0, holdMs - (Date.now() - startedAt));
+        if (waitMs > 0) {
+          await new Promise((resolve) => window.setTimeout(resolve, waitMs));
+        }
+      }
       location.replace("/draw/complete");
     } catch (error) {
+      if (timeupOverlay) {
+        timeupOverlay.hidden = true;
+        timeupOverlay.classList.remove("is-show");
+      }
+      if (dialogKind !== "finish") openDialog("finish");
       const message = element("drawing-save-error");
       message.hidden = false;
       message.textContent = "画像を一時保存できませんでした。";
@@ -2477,33 +2509,42 @@ export async function initDrawingPage() {
 
 
 
-    element("drawing-countdown").hidden = clock.countdown === null;
+    const countdownEl = element("drawing-countdown");
 
-
-
-    if (clock.countdown !== null && countdownChanged) {
-
-      const replacement = countdownNumber.cloneNode(false);
-
-
-
-      replacement.textContent = String(clock.countdown);
-
-
-
-      countdownNumber.replaceWith(replacement);
-
-
-
-      countdownNumber = replacement;
-
+    if (clock.countdown !== null) {
+      if (countdownHideTimer) {
+        window.clearTimeout(countdownHideTimer);
+        countdownHideTimer = null;
+      }
+      countdownEl.hidden = false;
+      countdownEl.classList.remove("is-leaving");
+      countdownEl.dataset.step = String(clock.countdown);
+    } else if (!countdownEl.hidden && !countdownEl.classList.contains("is-leaving")) {
+      countdownEl.classList.add("is-leaving");
+      countdownHideTimer = window.setTimeout(() => {
+        countdownEl.hidden = true;
+        countdownEl.classList.remove("is-leaving");
+        countdownHideTimer = null;
+      }, 260);
     }
 
+    if (clock.countdown !== null && clock.countdown !== lastCountdownBeat) {
+      lastCountdownBeat = clock.countdown;
+      const replacement = countdownNumber.cloneNode(false);
+      replacement.textContent = clock.countdown === 0 ? "START!" : String(clock.countdown);
+      countdownNumber.replaceWith(replacement);
+      countdownNumber = replacement;
 
+      countdownEl.classList.remove("is-beat");
+      void countdownEl.offsetWidth;
+      countdownEl.classList.add("is-beat");
+    } else if (clock.countdown === null) {
+      lastCountdownBeat = null;
+    }
 
-    element("countdown-message").textContent =
-
-      clock.countdown === 0 ? "まもなくスタート！" : "準備はいいですか？";
+    const countdownMessage = element("countdown-message");
+    countdownMessage.textContent = "";
+    countdownMessage.hidden = true;
 
 
 
@@ -2515,17 +2556,36 @@ export async function initDrawingPage() {
 
 
 
+    const isUrgent =
+      clock.countdown === null &&
+      clock.remaining !== null &&
+      clock.remaining > 0 &&
+      clock.remaining <= 10;
+    const isCritical = isUrgent && clock.remaining <= 3;
+
     all("[data-timer-card]").forEach((node) =>
-
-      node.classList.toggle("draw-timer-urgent", clock.remaining <= 10),
-
+      node.classList.toggle("draw-timer-urgent", isUrgent),
     );
+
+    shell.classList.toggle("draw-urgent", isUrgent);
+    shell.classList.toggle("draw-critical", isCritical);
+
+    if (isUrgent) {
+      if (clock.remaining !== lastUrgentSecond) {
+        lastUrgentSecond = clock.remaining;
+        shell.classList.remove("draw-urgent-tick");
+        void shell.offsetWidth;
+        shell.classList.add("draw-urgent-tick");
+      }
+    } else {
+      lastUrgentSecond = null;
+      shell.classList.remove("draw-urgent-tick");
+    }
 
 
 
     if (clock.remaining === 0 && !frozen) {
-      if (dialogKind !== "finish") openDialog("finish");
-      complete();
+      complete({ timeUp: true });
     }
 
 

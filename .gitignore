@@ -3,4 +3,4 @@
 venv/
 __pycache__/
 kakusyon/app/services/art/
-kakusyon/TODO.txt.env
+kakusyon/TODO.txt
