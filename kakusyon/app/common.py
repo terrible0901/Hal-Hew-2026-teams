@@ -7,10 +7,12 @@
 from flask import Flask
 import mysql.connector, os, uuid
 
+from mysql.connector.abstracts import MySQLConnectionAbstract
+
 app = Flask(__name__)
 
 
-def connect_sql() :
+def connect_sql() -> MySQLConnectionAbstract:
     return mysql.connector.connect(
         host = "localhost",
         user = "root",
@@ -23,8 +25,8 @@ from contextlib import closing, contextmanager
 
 
 @contextmanager
-def account_cursor(commit=False, dict=True):
-    with closing(connect_sql()) as conn, closing(conn.cursor(dictionary=dict)) as cursor:
+def account_cursor(commit=False, dictionary=True):
+    with closing(connect_sql()) as conn, closing(conn.cursor(dictionary=dictionary)) as cursor:
         try:
             yield cursor
             if commit:

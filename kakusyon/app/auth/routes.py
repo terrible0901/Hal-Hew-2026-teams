@@ -69,7 +69,7 @@ def log_in() :
     password = request.form.get('password')
 
     query = 'SELECT id, username, disp_name, password_hash FROM users WHERE username = %s'
-    with account_cursor(dict=False) as cursor:
+    with account_cursor(dictionary=False) as cursor:
         cursor.execute(query,(username,))
         result = cursor.fetchone()
 
