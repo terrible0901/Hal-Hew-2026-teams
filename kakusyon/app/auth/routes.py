@@ -8,7 +8,7 @@
 from flask import flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from app.common import app,connect_sql
+from app.common import app,account_cursor
 from app.services.wallet_service import sign_up_gift
 
 @app.route('/sign_up', methods=['POST']) #signup
@@ -36,36 +36,28 @@ def sign_up() :
         return redirect(url_for("index") + "#signup") #expect bug
 
     hashed_password = generate_password_hash(password)
-    conn = connect_sql()
-    cursor = conn.cursor()
     query = "INSERT INTO users (username, disp_name, password_hash) VALUES (%s,%s,%s)"
     params = ((username,disp_name,hashed_password))
-    cursor.execute(query,params)
-    conn.commit()
-    user_id = cursor.lastrowid
+    with account_cursor(commit=True) as cursor:
+        cursor.execute(query,params)
+        user_id = cursor.lastrowid
     
     session['user_id'] = user_id
     session['username'] = username
     session['disp_name'] = disp_name
 
-    cursor.close()
-    conn.close()
-
-    sign_up_gift() # 今回新登録するとすぐギフトもらえます。
+    sign_up_gift() #1000 point gift
 
     flash("Account created successfully!", "success")
 
     return redirect(url_for("index"))
 
 def username_check(username) :
-    conn = connect_sql()
-    cursor = conn.cursor()
     query = "SELECT username FROM users where username = %s"
     params = (username,)
-    cursor.execute(query,params)
-    result = cursor.fetchone()
-    cursor.close()
-    conn.close()
+    with account_cursor() as cursor:
+        cursor.execute(query,params)
+        result = cursor.fetchone()
     value = False
     if result :
         value = True
@@ -76,13 +68,10 @@ def log_in() :
     username = request.form.get('username')
     password = request.form.get('password')
 
-    conn = connect_sql()
-    cursor = conn.cursor()
     query = 'SELECT id, username, disp_name, password_hash FROM users WHERE username = %s'
-    cursor.execute(query,(username,))
-    result = cursor.fetchone()
-    cursor.close()
-    conn.close()
+    with account_cursor(dict=False) as cursor:
+        cursor.execute(query,(username,))
+        result = cursor.fetchone()
 
     if (not result) or (not check_password_hash(result[3], password)) :  # pyright: ignore[reportArgumentType]
         flash("Invalid username or Password", "error")
@@ -103,12 +92,8 @@ def login_page():
 @app.route('/signup_page')
 def signup_page():
     return render_template('signup.html')
-        
-
 
 # 追記（マイページ）: 元の登録・ログイン処理とは独立して、表示名の更新とログアウトを受け付ける。
-from app.common import account_cursor
-
 
 @app.post("/profile")
 def profile():
@@ -131,8 +116,7 @@ def logout():
     session.clear()
     return redirect(url_for("index"))
 
-# 追記（ゲストの閲覧制限）: URLの直接入力やセッション切れでも、描画・更新処理を
-# 実行する前にログインを案内する。ログイン後に入札や出品を自動再送しない。
+# login check
 @app.before_request
 def require_member_for_private_actions():
     if session.get("user_id"):

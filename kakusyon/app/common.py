@@ -19,16 +19,17 @@ def connect_sql() :
         database = "hew"
     )
 
-# 追記（マイページのDB操作）: 元の connect_sql を使い、追加画面の接続・確定・後片付けを共通にする。
+# simplify sql
 from contextlib import contextmanager
 
 
 @contextmanager
-def account_cursor():
-    with connect_sql() as conn, conn.cursor(dictionary=True) as cursor:
+def account_cursor(commit=False, dict=True):
+    with connect_sql() as conn, conn.cursor(dictionary=dict) as cursor:
         try:
             yield cursor
-            conn.commit()
+            if commit:
+                conn.commit()
         except Exception:
             conn.rollback()
             raise

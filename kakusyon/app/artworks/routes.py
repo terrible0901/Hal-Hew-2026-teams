@@ -10,7 +10,7 @@ from datetime import datetime,timedelta
 
 from flask import jsonify, redirect, render_template, url_for,request,session
 
-from app.common import app,connect_sql
+from app.common import account_cursor, app,connect_sql
 from app.services.image_service import delete_image, save_image
 
 @app.route('/draw/setup')
@@ -53,40 +53,29 @@ def post_art() :
         return jsonify(error="invalid image"), 400
     img_path = save_image(file) 
 
-    conn = connect_sql()
-    cursor = conn.cursor()
+    
     try :
-        artist_id = session.get('user_id')
-        cursor.execute(
-        '''INSERT INTO
-        artworks (title, artist_id, description,image_path,category,draw_time)
-        VALUES(%s,%s,%s,%s,%s,%s)''',
-        (title,artist_id,descript,img_path,category,draw_time)
-        )
+        with account_cursor(commit=True) as cursor:
+            artist_id = session.get('user_id')
+            cursor.execute(
+            '''INSERT INTO
+            artworks (title, artist_id, description,image_path,category,draw_time)
+            VALUES(%s,%s,%s,%s,%s,%s)''',
+            (title,artist_id,descript,img_path,category,draw_time)
+            )
 
-        artwork_id=cursor.lastrowid
+            artwork_id=cursor.lastrowid
 
-        cursor.execute(
-        '''INSERT INTO
-        auctions (artwork_id,start_price,current_price,end_time)
-        VALUES(%s,%s,%s,%s)''',
-        (artwork_id,price,price,end_time)
-        )
+            cursor.execute(
+            '''INSERT INTO
+            auctions (artwork_id,start_price,current_price,end_time)
+            VALUES(%s,%s,%s,%s)''',
+            (artwork_id,price,price,end_time)
+            )
 
     except Exception :
-        conn.rollback()
-        app.logger.exception("post_art failed")
-        delete_image(file)
-        cursor.close()
-        conn.close()
-        return jsonify(error='db error'), 500
-
-    conn.commit()
-    cursor.close()
-    conn.close()
+            app.logger.exception("post_art failed")
+            delete_image(file)
+            return jsonify(error='db error'), 500
 
     return jsonify(ok=True, redirect=url_for('index'))
-
-    # TO DO 自分用ノート、気にしないで
-    # image path masih unknown. harus cari tau krn NOT NULL
-    # pahami log in, session
