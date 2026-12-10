@@ -69,10 +69,14 @@ def post_bid():
 
 @app.get("/auction/<int:auction>/state")
 def auction_state(auction):
-    with account_cursor(commit=True) as cur:
+    with account_cursor() as cur:
         cur.execute("""SELECT current_price,status,winner_id,TIMESTAMPDIFF(SECOND,NOW(),end_time) AS remaining
                     FROM auctions WHERE id=%s""", (auction,))
         row = cur.fetchone()
     if not row:
         abort(404)
+    # if row['remaining'] == 0:
+    #     auction_end()
     return jsonify(row)
+
+# def auction_end():
