@@ -7,3 +7,14 @@ document.querySelectorAll(".password-toggle").forEach((button) => {
         button.setAttribute("aria-label", show ? "パスワードを隠す" : "パスワードを表示");
     });
 });
+
+const signupPassword = document.getElementById("password");
+const signupConfirmation = document.getElementById("confirmation");
+if (signupPassword && signupConfirmation) {
+    const syncConfirmationValidity = () => {
+        const mismatch = Boolean(signupConfirmation.value) && signupPassword.value !== signupConfirmation.value;
+        signupConfirmation.setCustomValidity(mismatch ? "確認用のパスワードが一致しません。" : "");
+    };
+    signupPassword.addEventListener("input", syncConfirmationValidity);
+    signupConfirmation.addEventListener("input", syncConfirmationValidity);
+}

@@ -240,13 +240,22 @@ async function refreshAuction() {
         if (form) {
             const amount = form.elements.bid_amount;
             if (changed || state.remaining <= 0) {
-                if (dialog.open && pendingForm === form && !submittingBid) dialog.close();
+                const closedForChange = dialog.open && pendingForm === form && !submittingBid;
+                if (closedForChange) dialog.close();
                 form.elements.seen_price.value = state.current_price;
                 amount.min = state.current_price + 1;
                 amount.disabled = state.remaining <= 0 || state.current_price >= Number(amount.max);
                 amount.value = amount.disabled ? "" : Math.max(state.current_price + 1, Number(amount.value));
                 form.querySelector('button[type="submit"]').disabled = amount.disabled;
                 quickStepButtons.forEach((btn) => { btn.disabled = amount.disabled; });
+                const formattedPrice = Number(state.current_price).toLocaleString("ja-JP");
+                if (state.remaining <= 0) {
+                    setBidMessage({ error: "受付時間を終了しました。結果確定をお待ちください。" });
+                } else if (closedForChange) {
+                    setBidMessage({ error: `価格が ${formattedPrice}pt に更新されたため確認画面を閉じました。最新価格を確認して再度お試しください。` });
+                } else if (changed) {
+                    setBidMessage({ success: `現在価格が ${formattedPrice}pt に更新されました。` });
+                }
             }
         }
     } catch { /* The next refresh retries transient connection failures. */ }

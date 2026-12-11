@@ -23,6 +23,8 @@ let theme = "food";
 
 
 let mode = null;
+let rouletteTimerId = null;
+let isSpinningRoulette = false;
 
 
 
@@ -43,6 +45,7 @@ const background = document.querySelector("#setup-background");
 
 
 const randomResult = document.querySelector("#setup-random-result");
+const randomButton = document.querySelector("#setup-random");
 
 
 
@@ -135,8 +138,25 @@ function renderSelection() {
 
 
 
-  startButton.disabled = mode === null;
+  startButton.disabled = mode === null || isSpinningRoulette;
 
+}
+
+function clearRouletteClasses() {
+  for (const button of themeContainer.querySelectorAll("button")) {
+    button.classList.remove("is-roulette-lit", "is-roulette-winner");
+  }
+}
+
+function cancelRoulette() {
+  if (rouletteTimerId !== null) {
+    window.clearTimeout(rouletteTimerId);
+    rouletteTimerId = null;
+  }
+  isSpinningRoulette = false;
+  randomButton?.classList.remove("is-spinning");
+  randomButton?.removeAttribute("aria-busy");
+  clearRouletteClasses();
 }
 
 
@@ -199,22 +219,14 @@ for (const item of drawingThemes) {
 
 
     () => {
-
+      cancelRoulette();
       theme = item.id;
 
-
-
-
       randomResult.textContent = "";
-
-
-
+      randomResult.classList.remove("is-winner");
       randomResult.hidden = true;
 
-
-
       renderSelection();
-
     },
 
   );
@@ -257,27 +269,77 @@ for (const input of modeInputs) {
 
 
 
-document.querySelector("#setup-random").addEventListener("click", () => {
-
+randomButton.addEventListener("click", () => {
+  cancelRoulette();
   const selected = randomDrawingTheme();
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const themeButtons = Array.from(themeContainer.querySelectorAll("button"));
+  const finishSpin = () => {
+    rouletteTimerId = null;
+    isSpinningRoulette = false;
+    randomButton.classList.remove("is-spinning");
+    randomButton.removeAttribute("aria-busy");
+    clearRouletteClasses();
 
+    theme = selected.id;
+    renderSelection();
 
+    const winnerButton = themeButtons.find((btn) => btn.dataset.value === selected.id);
+    if (winnerButton && !reducedMotion) {
+      void winnerButton.offsetWidth;
+      winnerButton.classList.add("is-roulette-winner");
+    }
 
-  theme = selected.id;
+    randomResult.hidden = false;
+    randomResult.classList.remove("is-winner");
+    void randomResult.offsetWidth;
+    randomResult.textContent = `選ばれたお題：${selected.label}`;
+    randomResult.classList.add("is-winner");
+  };
 
+  if (reducedMotion || themeButtons.length <= 1) {
+    finishSpin();
+    return;
+  }
 
+  const currentIdx = Math.max(0, drawingThemes.findIndex((item) => item.id === theme));
+  const targetIdx = Math.max(0, drawingThemes.findIndex((item) => item.id === selected.id));
+  const totalThemes = drawingThemes.length;
+  const extraCycles = 2;
+  const stepOffset = (targetIdx - currentIdx + totalThemes) % totalThemes;
+  const totalSteps = extraCycles * totalThemes + (stepOffset === 0 ? totalThemes : stepOffset);
 
-
-  randomResult.hidden = false;
-
-
-
-  randomResult.textContent = `選ばれたお題：${selected.label}`;
-
-
-
+  isSpinningRoulette = true;
   renderSelection();
+  randomButton.classList.add("is-spinning");
+  randomButton.setAttribute("aria-busy", "true");
+  randomResult.hidden = false;
+  randomResult.classList.remove("is-winner");
 
+  let step = 0;
+  const tick = () => {
+    step += 1;
+    const idx = (currentIdx + step) % totalThemes;
+    const activeTheme = drawingThemes[idx];
+
+    clearRouletteClasses();
+    const activeButton = themeButtons[idx];
+    if (activeButton) {
+      activeButton.classList.add("is-roulette-lit");
+    }
+    randomResult.textContent = `抽選中… ${activeTheme.label}`;
+
+    if (step >= totalSteps) {
+      rouletteTimerId = window.setTimeout(finishSpin, 180);
+      return;
+    }
+
+    const progress = step / totalSteps;
+    const delay = Math.round(48 + Math.pow(progress, 2.35) * 230);
+    rouletteTimerId = window.setTimeout(tick, delay);
+  };
+
+  tick();
 });
 
 

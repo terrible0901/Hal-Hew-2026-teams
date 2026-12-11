@@ -19,7 +19,7 @@
             </picture>
         </a>
         <form class="search" action="{{ url_for('index') }}" method="get" role="search">
-            {% for name in ['category', 'duration'] %}
+            {% for name in ['category', 'duration', 'tag'] %}
                 {% for value in request.args.getlist(name) if value %}
                     <input type="hidden" name="{{ name }}" value="{{ value }}">
                 {% endfor %}
@@ -52,7 +52,7 @@
         <nav aria-label="カテゴリー">
             <strong>カテゴリー</strong>
             {% for value, label in [('','全商品'), ('free','free'), ('vehicle','乗り物'), ('animal','動物'), ('insect','昆虫'), ('plant','植物'), ('food','食べ物'), ('chara','キャラクター'), ('domae','堂前和希')] %}
-                <a href="{{ url_for('index', category=value, search=request.args.get('search'), duration=request.args.get('duration')) }}"
+                <a href="{{ url_for('index', category=value or none, search=request.args.get('search') or none, duration=request.args.get('duration') or none, tag=request.args.getlist('tag') or none) }}"
                    {% if request.args.get('category', '') == value %}aria-current="true"{% endif %}>{{ label }}<span class="category-chevron" aria-hidden="true">›</span></a>
             {% endfor %}
         </nav>
@@ -64,5 +64,6 @@
     {% include 'mobile_navigation.html' %}
     <a class="draw-start" data-member-link href="{{ url_for('setup') }}"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.4-3.4 1.5 1.5 0 0 1 1.1-2.6H18a3 3 0 0 0 3-3 9 9 0 0 0-9-9Z"/><circle cx="7.5" cy="10" r=".6"/><circle cx="10" cy="6.5" r=".6"/><circle cx="15" cy="7" r=".6"/><circle cx="17" cy="11" r=".6"/></svg><span>お絵描き<br>スタート</span></a>
 {% if not session.get('user_id') and not auth_page %}{% include 'login_dialog.html' %}{% endif %}
+<script defer src="{{ url_for('static', filename='js/flash-toast.js') }}"></script>
 </body>
 </html>

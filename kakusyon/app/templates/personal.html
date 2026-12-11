@@ -31,7 +31,7 @@
           <button class="trade-card-favorite" aria-label="「{{ item.title }}」をお気に入りから外す" aria-pressed="true">♥</button>
         </form>
         {% endif %}
-        <p class="trade-card-artist trade-muted">作者 {{ item.artist_name }}</p><strong class="trade-card-price">{{ item.current_price }}pt</strong>
+        <p class="trade-card-artist trade-muted">作者 {{ item.artist_name }}</p><strong class="trade-card-price">{{ '{:,}'.format(item.current_price) }}pt</strong>
         <a class="account-button-secondary trade-card-action" href="{{ url_for('item_detail',id=item.id) }}">作品を見る</a>
       </article>
     {% endfor %}</div>
@@ -50,12 +50,33 @@
     </section>
     {% endif %}
   {% elif view == 'notifications' %}
-    {% if notices %}<form method="post" action="{{ url_for('read_notifications') }}"><input type="hidden" name="through" value="{{ notices[0].id }}"><button class="button">すべて既読にする</button></form>{% endif %}
-    <ul class="account-ledger">{% for n in notices %}<li>{{ '未読 · ' if not n.is_read }}{{ n.created_at }}　{{ n.message }}
-      {% if n.related_auction_id %}<a href="{{ url_for('item_detail',id=n.related_auction_id) }}">作品を見る</a>{% endif %}
-    </li>{% else %}<li>お知らせはまだありません。</li>{% endfor %}</ul>
+    {% if notices %}
+    {% set unread_count = notices | rejectattr('is_read') | list | length %}
+    <div class="notice-toolbar">
+      <p class="notice-summary">全 {{ notices|length }}件{% if unread_count %}（未読 {{ unread_count }}件）{% else %}（すべて既読）{% endif %}</p>
+      {% if unread_count %}
+      <form method="post" action="{{ url_for('read_notifications') }}"><input type="hidden" name="through" value="{{ notices[0].id }}"><button class="button">すべて既読にする</button></form>
+      {% endif %}
+    </div>
+    <ul class="account-card notice-list">{% for n in notices %}<li class="notice-item{{ ' is-unread' if not n.is_read }}">
+      <div class="notice-item-head">
+        {% if not n.is_read %}<span class="notice-badge">未読</span>{% endif %}
+        {% if n.title %}<strong class="notice-item-title">{{ n.title }}</strong>{% endif %}
+        <time class="notice-item-time">{{ n.created_at }}</time>
+      </div>
+      <p class="notice-item-body">{{ n.message }}</p>
+      {% if n.related_auction_id %}<a class="notice-item-link" href="{{ url_for('item_detail',id=n.related_auction_id) }}">作品を見る →</a>{% endif %}
+    </li>{% endfor %}</ul>
+    {% else %}
+    <section class="account-card account-empty trade-empty">
+      <span class="trade-empty-icon" aria-hidden="true">🔔</span>
+      <h2>お知らせはまだありません</h2>
+      <p>入札や落札の通知が届くとここに表示されます。</p>
+      <a class="account-button" href="{{ url_for('index') }}">作品を探す</a>
+    </section>
+    {% endif %}
   {% elif view == 'wallet' %}
-    <h2>保有ポイント {{ account.point_balance }}pt</h2>
+    <h2>保有ポイント {{ '{:,}'.format(account.point_balance) }}pt</h2>
     {% if ledger %}
     <div class="coin-history-heading" data-period-controls hidden>
       <h2>利用履歴</h2>
@@ -66,8 +87,8 @@
     <div class="account-card coin-history-table">
       <div class="coin-history-table-header"><span>日時</span><span>内容</span><span>増減</span><span>残高</span><span>詳細</span></div>
       {% for row in ledger %}<article class="coin-history-row" data-month="{{ row.created_at.year * 12 + row.created_at.month }}">
-        <time>{{ row.created_at }}</time><strong class="coin-history-description">{{ {'bonus':'ボーナス','bid':'入札','purchase':'落札売上','refund':'返還','charge':'チャージ'}[row.transaction_type] }}</strong>
-        <strong class="coin-history-amount">{{ '%+d'|format(row.amount) }}pt</strong><span class="coin-history-value">{{ row.balance_after }}pt</span>
+        <time>{{ row.created_at }}</time><strong class="coin-history-description">{{ {'bonus':'ボーナス','bid':'入札','purchase':'落札売上','refund':'返還','charge':'チャージ'}.get(row.transaction_type, row.transaction_type) }}</strong>
+        <strong class="coin-history-amount">{{ '{:+,}'.format(row.amount) }}pt</strong><span class="coin-history-value">{{ '{:,}'.format(row.balance_after) }}pt</span>
         {% if row.related_auction_id %}<a href="{{ url_for('item_detail',id=row.related_auction_id) }}">詳細を見る →</a>{% endif %}
       </article>{% endfor %}
     </div><p class="account-card account-empty" id="period-empty" role="status" hidden>この期間の利用履歴はありません。</p>

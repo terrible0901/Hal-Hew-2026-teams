@@ -54,7 +54,7 @@
             <div class="catalog-controls">
                 <div class="duration-tabs" role="group" aria-label="描画時間">
                     {% for value, label in [('', '全商品'), ('30', '30秒'), ('60', '1分'), ('3600', '1時間')] %}
-                        <a href="{{ url_for('index', duration=value or none, category=request.args.get('category'), search=request.args.get('search')) }}"
+                        <a href="{{ url_for('index', duration=value or none, category=request.args.get('category') or none, search=request.args.get('search') or none, tag=request.args.getlist('tag') or none) }}"
                            {% if value == duration %}aria-current="true"{% endif %}>{{ label }}</a>
                     {% endfor %}
                 </div>
@@ -71,6 +71,25 @@
                 </label>
             </div>
         </div>
+        {% if tags %}
+        <div class="catalog-tags" role="navigation" aria-label="タグで絞り込み（AND検索）">
+            <span class="catalog-tags-label">タグ</span>
+            <div class="catalog-tag-list">
+                {% set active_tags = selected_tags | default([]) | list %}
+                {% for tag in tags %}
+                    {% set is_selected = tag.id in active_tags %}
+                    {% set next_tags = (active_tags | reject('equalto', tag.id) | list) if is_selected else (active_tags + [tag.id]) %}
+                    <a class="catalog-tag-chip"
+                       href="{{ url_for('index', duration=request.args.get('duration') or none, category=request.args.get('category') or none, search=request.args.get('search') or none, tag=next_tags or none) }}"
+                       {% if is_selected %}aria-current="true"{% endif %}>#{{ tag.name }}</a>
+                {% endfor %}
+                {% if active_tags %}
+                    <a class="catalog-tag-clear"
+                       href="{{ url_for('index', duration=request.args.get('duration') or none, category=request.args.get('category') or none, search=request.args.get('search') or none) }}">絞り込み解除</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
         {% if visible_artworks %}
             {% from 'artwork_card.html' import artwork_card %}
             <div class="artwork-grid" data-auction-list>
