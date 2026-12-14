@@ -1,2 +1,0 @@
-deactivate auction (database) after time out
-try use account_cursor()
