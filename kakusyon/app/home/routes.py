@@ -127,14 +127,14 @@ def account_display_data():
             (SELECT COUNT(*) FROM bookmarks WHERE user_id=u.id) AS favorites,
             (SELECT COUNT(*) FROM auctions WHERE status='ended' AND winner_id=u.id) AS won
             FROM users u WHERE id=%s"""
-            print(query)
+            # print(query)
             cur.execute(query, (user,))
             data["account"] = cur.fetchone()                                                        # pyright: ignore[reportArgumentType, reportCallIssue]
         
         if view in ("mypage", "bids"):
             query = """SELECT DISTINCT a.id,a.status,a.winner_id FROM auctions a
             JOIN bids b ON b.auction_id=a.id WHERE b.bidder_id=%s"""
-            print(query)
+            # print(query)
             cur.execute(query,(user,))
             data["bid_outcomes"] = {r["id"]: r for r in cur.fetchall()}                             # pyright: ignore[reportArgumentType, reportCallIssue]
         
