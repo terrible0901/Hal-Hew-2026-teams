@@ -36,6 +36,11 @@ def canvas() :
 def complete() :
     return render_template('complete.html')
 
+def update_auction_status(): #自動的にオークションステータス更新
+    query = 'UPDATE auctions SET status=%s, closed_reason=%s WHERE status=%s AND end_time<= NOW()'
+    with account_cursor(commit=True) as cursor:
+        cursor.execute(query,('ended','time_expired','active'))
+
 @app.route('/post_art', methods=['POST'])
 def post_art() :
     title = request.form.get('title')

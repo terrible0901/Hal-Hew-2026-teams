@@ -113,7 +113,7 @@ def place_bid(auction_id, bidder_id, bid_amount, seen_price):
             refund = held[previous_user]
             _record_bid_points(cursor, previous_user, auction_id, previous["id"], "refund",
                                refund, users[previous_user]["point_balance"] + refund)
-        cursor.execute("UPDATE auctions SET current_price=%s WHERE id=%s", (amount, auction_id))
+        cursor.execute("UPDATE auctions SET current_price=%s, winner_id=%s,winner_bid_id=%s WHERE id=%s", (amount, bidder_id, bid_id, auction_id))
         conn.commit()
         return {"bid_id": bid_id, "auction_id": auction_id, "current_price": amount,
                 "consumed_points": debit, "point_balance": balance}
@@ -133,3 +133,4 @@ def _record_bid_points(cursor, user_id, auction_id, bid_id, kind, amount, balanc
                       (user_id,transaction_type,amount,balance_after,related_auction_id,related_bid_id)
                       VALUES (%s,%s,%s,%s,%s,%s)""",
                    (user_id, kind, amount, balance, auction_id, bid_id))
+
