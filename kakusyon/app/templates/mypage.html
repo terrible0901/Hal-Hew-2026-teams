@@ -89,7 +89,7 @@
               <div
                 ><h2 id="mypage-points-title">保有ポイント</h2
                 ><p
-                  ><strong id="mypage-points-balance">{{ account.point_balance }}</strong
+                  ><strong id="mypage-points-balance">{{ '{:,}'.format(account.point_balance) }}</strong
                   ><span>pt</span></p
                 ></div
               >
@@ -136,7 +136,7 @@
               ><span
                 id="mypage-bids-menu-count"
                 class="mypage-menu-count"
-              ></span
+              >{% if active_bids %}{{ active_bids|length }}件{% endif %}</span
               ><span
                 class="mypage-chevron"
                 aria-hidden="true"
@@ -183,7 +183,16 @@
                 >›</span
               ></a
             >
-            <a href="{{ url_for('index',view='notifications') }}"><strong>お知らせ</strong><span>入札・落札の通知 ›</span></a>
+            <a href="{{ url_for('index',view='notifications') }}"
+              ><span
+                ><strong>お知らせ</strong
+                ><small>入札・落札の通知を確認</small></span
+              ><span
+                class="mypage-chevron"
+                aria-hidden="true"
+                >›</span
+              ></a
+            >
             <form action="{{ url_for('logout') }}" method="post"><button class="button mypage-logout">ログアウト</button></form>
           </section>
         </div>

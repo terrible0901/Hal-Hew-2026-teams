@@ -61,6 +61,12 @@ loginForm.addEventListener("submit", async event => {
         if (!response.ok) throw new Error();
         const result = new DOMParser().parseFromString(await response.text(), "text/html");
         if (result.body.dataset.authenticated === "true") {
+            const notice = result.querySelector(".notice:not(.error)")?.textContent?.trim();
+            if (notice) {
+                try {
+                    sessionStorage.setItem("artoak.pendingToast", JSON.stringify({ category: "success", message: notice }));
+                } catch { /* ignore storage errors */ }
+            }
             setDismissed(false);
             location.assign(destination);
             return;

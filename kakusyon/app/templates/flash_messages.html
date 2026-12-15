@@ -6,6 +6,15 @@
     'Account created successfully!': 'アカウントを作成しました。',
     'Log in success!': 'ログインしました。'
 } %}
-{% for category, message in get_flashed_messages(with_categories=true) %}
-    <p class="notice {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ labels.get(message, message) }}</p>
+{% set flashes = get_flashed_messages(with_categories=true) %}
+{% if flashes %}
+<div class="flash-toast-stack" aria-live="polite">
+{% for category, message in flashes %}
+    <div class="flash-toast flash-toast-{{ category }}" data-flash-toast data-flash-category="{{ category }}">
+        <span class="flash-toast-icon" aria-hidden="true">{{ '!' if category == 'error' else '✓' if category == 'success' else 'i' }}</span>
+        <p class="notice {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ labels.get(message, message) }}</p>
+        <button type="button" class="flash-toast-close" data-flash-close aria-label="通知を閉じる">×</button>
+    </div>
 {% endfor %}
+</div>
+{% endif %}

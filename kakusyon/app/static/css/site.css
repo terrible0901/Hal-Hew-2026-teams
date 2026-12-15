@@ -391,3 +391,293 @@ button:disabled { cursor: default; }
         transform: none !important;
     }
 }
+
+/* Home tag AND filter bar */
+.catalog-tags {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 0 4px;
+    flex-wrap: wrap;
+}
+.catalog-tags-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+}
+.catalog-tag-list {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.catalog-tag-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border: 1px solid #cfe0dd;
+    border-radius: 999px;
+    background: #ffffff;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.catalog-tag-chip:hover {
+    background: var(--tint);
+    border-color: #9dc2bc;
+    color: var(--accent);
+}
+.catalog-tag-chip[aria-current="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+}
+.catalog-tag-clear {
+    margin-left: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.catalog-tag-clear:hover {
+    color: var(--accent);
+}
+
+/* Account notifications list */
+.notice-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+}
+.notice-summary {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+}
+.notice-list {
+    overflow: hidden;
+    padding: 0;
+}
+.notice-item {
+    display: grid;
+    gap: 6px;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--line);
+    background: #ffffff;
+}
+.notice-item:last-child {
+    border-bottom: 0;
+}
+.notice-item.is-unread {
+    background: #f2f9f7;
+}
+.notice-item-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.notice-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+}
+.notice-item-title {
+    font-size: 15px;
+    color: var(--ink);
+}
+.notice-item-time {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+.notice-item-body {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink);
+}
+.notice-item-link {
+    justify-self: start;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+}
+.notice-item-link:hover {
+    text-decoration: underline;
+}
+
+/* Top floating flash toast notifications */
+.site-main > .flash-toast-stack {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    display: grid;
+    gap: 10px;
+    width: min(calc(100vw - 24px), 460px);
+    pointer-events: none;
+}
+
+.auth-card .flash-toast-stack {
+    display: grid;
+    gap: 10px;
+    margin: 0 0 18px;
+}
+
+.flash-toast {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 11px;
+    padding: 12px 12px 12px 14px;
+    border: 1px solid #cfe0dd;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 14px 36px rgba(17, 50, 58, 0.16), 0 2px 8px rgba(17, 50, 58, 0.08);
+    backdrop-filter: blur(10px);
+    pointer-events: auto;
+    animation: artoak-toast-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.auth-card .flash-toast {
+    box-shadow: none;
+    backdrop-filter: none;
+    animation: none;
+}
+
+.flash-toast-success {
+    border-color: #a9dbd1;
+    background: rgba(246, 253, 251, 0.98);
+}
+
+.flash-toast-error {
+    border-color: #f1bcc3;
+    background: rgba(255, 245, 246, 0.98);
+}
+
+.site-main > .flash-toast-stack .flash-toast-success::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #168076, #28b5a2);
+    transform-origin: left center;
+    animation: artoak-toast-progress 4.5s linear both;
+}
+
+.site-main > .flash-toast-stack .flash-toast-success:hover::after,
+.site-main > .flash-toast-stack .flash-toast-success:focus-within::after {
+    animation-play-state: paused;
+}
+
+.flash-toast.is-leaving {
+    animation: artoak-toast-out 240ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.flash-toast-icon {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #e3f4f0;
+    color: #0e6f66;
+    font-size: 13px;
+    font-weight: 900;
+    flex-shrink: 0;
+}
+
+.flash-toast-error .flash-toast-icon {
+    background: #fde2e6;
+    color: #b42334;
+}
+
+.flash-toast .notice {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.45;
+    color: var(--ink);
+}
+
+.flash-toast .notice.error {
+    color: #912d38;
+}
+
+.flash-toast-close {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 19px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.flash-toast-close:hover {
+    background: rgba(25, 62, 73, 0.08);
+    color: var(--ink);
+}
+
+@keyframes artoak-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(-20px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes artoak-toast-out {
+    from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(-14px) scale(0.97);
+    }
+}
+
+@keyframes artoak-toast-progress {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flash-toast,
+    .flash-toast.is-leaving,
+    .site-main > .flash-toast-stack .flash-toast-success::after {
+        animation: none !important;
+    }
+}
