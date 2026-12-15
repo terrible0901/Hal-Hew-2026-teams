@@ -6,10 +6,12 @@
 
 from flask import render_template, request, session, redirect, url_for
 from app.common import app, connect_sql, account_cursor
+from app.artworks.routes import update_auction_status
 
 @app.route('/')
 def index() :
     search_result = search()
+    update_auction_status()
     # Log inチェック
     user_id = session.get('user_id')
     if user_id :
@@ -121,24 +123,28 @@ def account_display_data():
     
     with account_cursor() as cur:
         if view in ("mypage", "wallet"):
-            cur.execute("""SELECT u.point_balance,
-                        (SELECT COUNT(*) FROM bookmarks WHERE user_id=u.id) AS favorites,
-                        (SELECT COUNT(*) FROM auctions WHERE status='ended' AND winner_id=u.id) AS won
-                        FROM users u WHERE id=%s""", (user,))
+            query ="""SELECT u.point_balance,
+            (SELECT COUNT(*) FROM bookmarks WHERE user_id=u.id) AS favorites,
+            (SELECT COUNT(*) FROM auctions WHERE status='ended' AND winner_id=u.id) AS won
+            FROM users u WHERE id=%s"""
+            # print(query)
+            cur.execute(query, (user,))
             data["account"] = cur.fetchone()                                                        # pyright: ignore[reportArgumentType, reportCallIssue]
         
         if view in ("mypage", "bids"):
-            cur.execute("""SELECT DISTINCT a.id,a.status,a.winner_id FROM auctions a
-                        JOIN bids b ON b.auction_id=a.id WHERE b.bidder_id=%s""", (user,))
+            query = """SELECT DISTINCT a.id,a.status,a.winner_id FROM auctions a
+            JOIN bids b ON b.auction_id=a.id WHERE b.bidder_id=%s"""
+            # print(query)
+            cur.execute(query,(user,))
             data["bid_outcomes"] = {r["id"]: r for r in cur.fetchall()}                             # pyright: ignore[reportArgumentType, reportCallIssue]
         
         if view in ("favorites", "won"):
             where = ("EXISTS(SELECT 1 FROM bookmarks b WHERE b.auction_id=a.id AND b.user_id=%s)"
                      if view == "favorites" else "a.status='ended' AND a.winner_id=%s")
             cur.execute("""SELECT a.id,art.title,art.image_path,u.disp_name AS artist_name,a.current_price
-                        FROM auctions a JOIN artworks art ON art.id=a.artwork_id
-                        JOIN users u ON u.id=art.artist_id WHERE """ + where + " ORDER BY a.end_time DESC,a.id DESC", (user,))
-        data["gallery"] = cur.fetchall()                                                                # pyright: ignore[reportArgumentType, reportCallIssue]
+            FROM auctions a JOIN artworks art ON art.id=a.artwork_id
+            JOIN users u ON u.id=art.artist_id WHERE """ + where + " ORDER BY a.end_time DESC,a.id DESC", (user,))
+            data["gallery"] = cur.fetchall()                                                                # pyright: ignore[reportArgumentType, reportCallIssue]
         if view == "wallet":
             cur.execute("SELECT * FROM wallet_transactions WHERE user_id=%s ORDER BY id DESC", (user,))
             data["ledger"] = cur.fetchall()                                                         # pyright: ignore[reportArgumentType, reportCallIssue]
