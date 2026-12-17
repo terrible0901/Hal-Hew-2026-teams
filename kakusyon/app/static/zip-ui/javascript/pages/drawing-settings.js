@@ -1,4 +1,5 @@
 
+import { markCatTransitionPending } from "../features/cat-transition.js";
 import {
 
   drawingThemes,
@@ -345,34 +346,35 @@ randomButton.addEventListener("click", () => {
 
 
 
+let startingDraw = false;
 startButton.addEventListener("click", () => {
 
-  if (mode !== "normal" && mode !== "pro") {
+  if (startingDraw || (mode !== "normal" && mode !== "pro")) {
 
     return;
 
   }
-
-
+  startingDraw = true;
+  startButton.disabled = true;
 
   const query = new URLSearchParams({
 
     time: {30: "short", 60: "mid", 3600: "long"}[seconds] ?? "mid",
 
-
-
     theme: {character: "chara", doumae: "domae"}[theme] ?? theme,
-
-
 
     mode: mode === "normal" ? "simple" : mode,
 
   });
 
-
-
+  markCatTransitionPending();
   window.location.href = `/draw/canvas?${query}`;
 
+});
+
+window.addEventListener("pageshow", () => {
+  startingDraw = false;
+  renderSelection();
 });
 
 

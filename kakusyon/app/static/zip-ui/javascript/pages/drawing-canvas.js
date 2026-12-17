@@ -1,3 +1,4 @@
+import { playCatTransitionFull } from "../features/cat-transition.js";
 import { openDrawingCache } from "../features/drawing-cache.js";
 
 import {
@@ -377,6 +378,7 @@ export async function initDrawingPage() {
 
 
   // Keep the key and timer with this history entry so a reload resumes the same drawing.
+  const hadSavedDrawing = Boolean(history.state?.drawing);
   const drawing = history.state?.drawing || {
     id: Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join(""),
     start: Date.now() + 4000,
@@ -3382,7 +3384,11 @@ export async function initDrawingPage() {
 
   updateLayout();
 
-
+  const playedCatTransition = await playCatTransitionFull();
+  if (playedCatTransition && !hadSavedDrawing) {
+    drawing.start = Date.now() + 3600;
+    history.replaceState({ ...history.state, drawing }, "");
+  }
 
   tick();
 

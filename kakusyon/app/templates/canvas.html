@@ -12,6 +12,12 @@
       rel="stylesheet"
       href="/static/zip-ui/stylecss/pages/drawing-canvas.css"
     />
+    <script>
+      try {
+        var _catTs = Number(sessionStorage.getItem("artoak.catDrawTransition"));
+        if (_catTs && Date.now() - _catTs < 8000) document.documentElement.classList.add("is-cat-entering");
+      } catch (e) {}
+    </script>
     <script
       type="module"
       src="/static/zip-ui/javascript/pages/drawing-canvas.js"
