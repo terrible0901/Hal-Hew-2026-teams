@@ -405,20 +405,43 @@
 
 
 .auction-summary > .auction-sold {
-
   width: fit-content;
-
-  margin-top: 12px;
-
+  margin: 12px auto 0;
   padding: 6px 20px;
-
-  border-radius: 6px;
-
+  border-radius: 999px;
   background: #176378;
-
   color: #fff;
-
+  font-size: 14px;
   font-weight: 900;
+}
+.auction-summary > .auction-sold.is-winner-self {
+  background: #0e8074;
+  box-shadow: 0 6px 18px rgb(14 128 116 / 24%);
+}
+.auction-summary > .auction-sold.is-leading {
+  background: #e7f6f2;
+  color: #0e6f66;
+  border: 1px solid #9bd6ca;
+}
+.auction-summary > .auction-sold.is-outbid {
+  background: #fff2ea;
+  color: #b55429;
+  border: 1px solid #f2c3a7;
+}
+.auction-summary > .auction-sold.is-unsold {
+  background: #edf2f1;
+  color: #5d7379;
+}
+.auction-winner-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+.auction-winner-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
 }
 
 

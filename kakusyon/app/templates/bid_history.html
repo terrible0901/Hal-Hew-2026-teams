@@ -12,8 +12,8 @@
         <p>入札中 {{ active_bids|length }}件</p>
     </div>
     <nav class="trade-tabs" aria-label="入札状況">
-        {% for key,label in [('active','入札中'),('won','落札済み'),('ended','終了')] %}
-        <a href="{{ url_for('index',view='bids',tab=key) }}" {% if key == tab %}class="is-active" aria-current="page"{% endif %}>{{ label }}</a>
+        {% for key,label,count in [('active','入札中',active_bids|length),('won','落札済み',won_bids|length),('ended','終了',ended_bids|length)] %}
+        <a href="{{ url_for('index',view='bids',tab=key) }}" {% if key == tab %}class="is-active" aria-current="page"{% endif %}>{{ label }}（{{ count }}）</a>
         {% endfor %}
     </nav>
     {% set results = {'active': active_bids, 'won': won_bids, 'ended': ended_bids}[tab] %}
@@ -23,13 +23,29 @@
         {% set page = [pages, [1, requested|int if requested.isdecimal() else 1]|max]|min %}
         <div class="trade-rows" data-auction-list>
             {% for bid in results[(page - 1) * 6 : page * 6] %}
+                {% set outcome = bid_outcomes.get(bid.auction_id, {}) %}
                 <article class="account-card trade-row">
                     <div class="trade-row-image artwork-watermark">
                         {% if bid.image_path %}
                             <img src="{{ url_for('get_drawing', filename=bid.image_path) }}" alt="">
                         {% endif %}
                     </div>
-                    <div class="trade-row-name"><h3>{{ bid.title }}</h3></div>
+                    <div class="trade-row-name">
+                        <h3>{{ bid.title }}</h3>
+                        <p class="trade-row-artist">
+                            {% if tab == 'active' %}
+                                {% if outcome.winner_id == session.user_id %}
+                                    <span class="trade-state">最高入札中</span>
+                                {% else %}
+                                    <span class="trade-state trade-state-outbid">上回られました</span>
+                                {% endif %}
+                            {% elif tab == 'won' %}
+                                <span class="trade-state">落札確定</span>
+                            {% else %}
+                                <span class="trade-state trade-state-ended">{{ '終了（他者が落札）' if outcome.winner_id else '未落札で終了' }}</span>
+                            {% endif %}
+                        </p>
+                    </div>
                     <div class="trade-row-price">
                         {% if tab == 'won' %}<strong>落札済み</strong>
                         {% elif tab == 'ended' %}<strong>終了</strong>

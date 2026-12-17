@@ -162,6 +162,10 @@ confirmButton.addEventListener("click", async () => {
             syncBidPriceUI(nextPrice);
             pulsePriceDisplay();
         }
+        if (currentUserId) {
+            lastWinnerId = currentUserId;
+            updateLeadBadge(currentUserId, false);
+        }
         const parts = [`${Number(payload.current_price).toLocaleString("ja-JP")}pt で入札しました。`];
         if (Number.isFinite(Number(payload.consumed_points)) && Number.isFinite(Number(payload.point_balance))) {
             parts.push(
@@ -192,7 +196,26 @@ window.addEventListener("pageshow", event => {
 });
 
 const deadline = document.querySelector("[data-state-url]");
+const statusBadge = document.querySelector("[data-auction-status]");
+const currentUserId = deadline?.dataset.currentUserId ? Number(deadline.dataset.currentUserId) : null;
+let lastWinnerId = deadline?.dataset.initialWinnerId ? Number(deadline.dataset.initialWinnerId) : null;
+let triggeredStatusSync = false;
 const quickStepButtons = Array.from(document.querySelectorAll("[data-bid-step]"));
+
+function updateLeadBadge(winnerId, wasLeading) {
+    if (!statusBadge || !currentUserId) return;
+    if (winnerId && winnerId === currentUserId) {
+        statusBadge.textContent = "あなたが最高入札中です";
+        statusBadge.classList.remove("is-outbid", "is-unsold", "is-winner-self");
+        statusBadge.classList.add("is-leading");
+        statusBadge.hidden = false;
+    } else if (wasLeading && winnerId && winnerId !== currentUserId) {
+        statusBadge.textContent = "他のユーザーに上回られました";
+        statusBadge.classList.remove("is-leading", "is-unsold", "is-winner-self");
+        statusBadge.classList.add("is-outbid");
+        statusBadge.hidden = false;
+    }
+}
 
 quickStepButtons.forEach((button) => {
     button.addEventListener("click", () => {
@@ -222,6 +245,24 @@ async function refreshAuction() {
         if (!response.ok) return;
         const state = await response.json();
         if (state.status !== deadline.dataset.initialState) { location.reload(); return; }
+        if (state.remaining <= 0 && state.status === "active" && !triggeredStatusSync) {
+            triggeredStatusSync = true;
+            await fetch("/", { credentials: "same-origin", cache: "no-store" }).catch(() => {});
+            const refreshed = await fetch(deadline.dataset.stateUrl, { cache: "no-store" }).catch(() => null);
+            if (refreshed?.ok) {
+                const nextState = await refreshed.json().catch(() => null);
+                if (nextState && nextState.status !== deadline.dataset.initialState) {
+                    location.reload();
+                    return;
+                }
+            }
+        }
+        const nextWinnerId = state.winner_id ? Number(state.winner_id) : null;
+        const wasLeading = Boolean(currentUserId && lastWinnerId === currentUserId);
+        if (nextWinnerId !== lastWinnerId) {
+            lastWinnerId = nextWinnerId;
+            updateLeadBadge(nextWinnerId, wasLeading);
+        }
         document.querySelector("[data-auction-time]").textContent =
             state.remaining <= 0 ? "終了・結果確定待ち" : formatRemainingTime(state.remaining);
         const form = document.querySelector("[data-bid-form]");
