@@ -36,20 +36,50 @@
         class="draw-desktop-header"
         data-countdown-inert
       >
-        <a
-          class="draw-brand"
-          href="/"
-          aria-label="ART OAK ホーム"
-        >
-          <img
-            src="/static/img/artoak-wordmark.svg"
-            alt=""
-          />
-        </a>
+        <div class="draw-header-left">
+          <a
+            class="draw-brand"
+            href="/"
+            aria-label="ART OAK ホーム"
+          >
+            <img
+              src="/static/img/artoak-wordmark.svg"
+              alt=""
+            />
+          </a>
+          <span
+            id="studio-mode-badge"
+            class="draw-mode-pill"
+          ></span>
+          <span class="draw-header-sep" aria-hidden="true"></span>
+          <div class="draw-header-commands" role="group" aria-label="履歴操作">
+            <button
+              type="button"
+              class="draw-cmd-btn"
+              data-studio-undo
+              title="元に戻す (Ctrl+Z)"
+              aria-label="元に戻す"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+            </button>
+            <button
+              type="button"
+              class="draw-cmd-btn"
+              data-studio-redo
+              title="やり直す (Ctrl+Y)"
+              aria-label="やり直す"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+            </button>
+          </div>
+        </div>
         <span
           id="desktop-topic"
           class="draw-topic-badge"
         ></span>
+        <div class="draw-header-right">
+          <span class="draw-canvas-spec">1024 × 1024 px</span>
+        </div>
       </header>
 
       <div
@@ -103,6 +133,84 @@
         class="draw-workspace"
         data-countdown-inert
       >
+        <nav
+          id="studio-tool-rail"
+          class="draw-studio-rail"
+          aria-label="クイックツールバー"
+        >
+          <button
+            type="button"
+            class="draw-rail-btn"
+            data-rail-tool="pen"
+            aria-pressed="true"
+            title="ペン (B)"
+            aria-label="ペン"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-pencil"></use></svg>
+            <span class="draw-rail-label">ペン</span>
+          </button>
+          <button
+            type="button"
+            class="draw-rail-btn"
+            data-rail-tool="eraser"
+            aria-pressed="false"
+            title="消しゴム (E)"
+            aria-label="消しゴム"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-eraser"></use></svg>
+            <span class="draw-rail-label">消去</span>
+          </button>
+          <span class="draw-rail-sep" aria-hidden="true"></span>
+          <button
+            type="button"
+            class="draw-rail-btn"
+            data-rail-tool="bucket"
+            aria-pressed="false"
+            title="バケツ塗りつぶし (G)"
+            aria-label="バケツ"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/></svg>
+            <span class="draw-rail-label">バケツ</span>
+          </button>
+          <button
+            type="button"
+            class="draw-rail-btn"
+            data-rail-tool="select"
+            aria-pressed="false"
+            title="切り取り・回転 (M)"
+            aria-label="切り取り・回転"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" stroke-dasharray="3 3"/></svg>
+            <span class="draw-rail-label">選択</span>
+          </button>
+          <button
+            type="button"
+            class="draw-rail-btn"
+            data-rail-tool="eyedropper"
+            aria-pressed="false"
+            title="スポイト (I)"
+            aria-label="スポイト"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>
+            <span class="draw-rail-label">スポイト</span>
+          </button>
+          <span class="draw-rail-sep" aria-hidden="true"></span>
+          <button
+            type="button"
+            class="draw-rail-btn"
+            data-rail-tool="ink"
+            aria-pressed="false"
+            title="水中インクアート"
+            aria-label="水中インクアート"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-ink"></use></svg>
+            <span class="draw-rail-label">インク</span>
+          </button>
+          <div class="draw-rail-swatch" title="現在の描画色">
+            <span class="draw-rail-swatch-bg" aria-hidden="true"></span>
+            <span id="studio-active-swatch" class="draw-rail-swatch-fg" aria-hidden="true"></span>
+          </div>
+        </nav>
         <aside
           class="draw-tools"
           id="drawing-tools"
@@ -113,7 +221,10 @@
             class="draw-pro-settings"
             hidden
           >
-
+            <div class="pro-tool-head" id="pro-tool-head">
+              <strong id="pro-tool-head-title">ペン</strong>
+              <p id="pro-tool-head-desc">ペンの種類・太さ・色を選んで描きます</p>
+            </div>
             <div class="pro-tools-body">
               <fieldset class="pro-group pro-pen-group">
                 <legend>ペンの種類</legend>
@@ -570,6 +681,11 @@
           </div>
         </aside>
       </div>
+      <footer class="draw-studio-status" data-countdown-inert>
+        <span>ツール: <strong id="studio-active-tool-label">ペン</strong></span>
+        <span class="draw-studio-shortcuts">Ctrl+Z 戻す · Ctrl+Y やり直す · B ペン · E 消しゴム · G バケツ · M 選択 · I スポイト · [ ] 太さ</span>
+        <span>1024 × 1024 px · <strong>100%</strong></span>
+      </footer>
       <nav
         id="mobile-navigation"
         class="draw-mobile-navigation"

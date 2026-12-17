@@ -162,17 +162,27 @@
                     /><span>pt</span></span
                   ></label
                 >
-                <div class="bid-quick-steps" role="group" aria-label="入札金額を加算">
-                  <button type="button" class="bid-step-button" data-bid-step="100" {% if at_limit %}disabled{% endif %}>+100pt</button>
-                  <button type="button" class="bid-step-button" data-bid-step="500" {% if at_limit %}disabled{% endif %}>+500pt</button>
-                  <button type="button" class="bid-step-button" data-bid-step="1000" {% if at_limit %}disabled{% endif %}>+1,000pt</button>
+                <div class="bid-quick-header">
+                  <span class="bid-quick-label">ワンタップ入札</span>
+                  <span class="bid-quick-note">押すと確認画面が開きます</span>
+                </div>
+                <div class="bid-quick-steps" role="group" aria-label="ワンタップで入札">
+                  {% for step in [10, 100, 500, 1000] %}
+                    {% set target_val = [result.current_price + step, bid_limit]|min %}
+                    <button type="button" class="bid-step-button" data-bid-step="{{ step }}" {% if at_limit %}disabled{% endif %}>
+                      <span class="bid-step-delta">+{{ '{:,}'.format(step) }}pt</span>
+                      <span class="bid-step-target" data-bid-preview>{{ '{:,}'.format(target_val) }}pt</span>
+                    </button>
+                  {% endfor %}
                 </div>
                 <button
                   type="submit"
                   class="bid-submit"
+                  data-bid-submit
+                  data-logged-in="{{ '1' if session.get('user_id') else '0' }}"
                   {% if at_limit %}disabled{% endif %}
                 >
-                  {{ 'この金額で入札する' if session.get('user_id') else 'ログインして入札する' }}
+                  {{ '{:,}pt で入札する'.format(result.current_price + 1) if (session.get('user_id') and not at_limit) else ('この金額で入札する' if session.get('user_id') else 'ログインして入札する') }}
                 </button>
               </form>
               <p id="bid-error" class="artwork-error" role="alert" hidden></p>

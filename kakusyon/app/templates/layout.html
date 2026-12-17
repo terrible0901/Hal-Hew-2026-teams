@@ -58,7 +58,7 @@
     <aside class="sidebar">
         <nav aria-label="カテゴリー">
             <strong>カテゴリー</strong>
-            {% for value, label in [('','全商品'), ('free','free'), ('vehicle','乗り物'), ('animal','動物'), ('insect','昆虫'), ('plant','植物'), ('food','食べ物'), ('chara','キャラクター'), ('domae','堂前和希')] %}
+            {% for value, label in [('','すべての作品'), ('free','free'), ('vehicle','乗り物'), ('animal','動物'), ('insect','昆虫'), ('plant','植物'), ('food','食べ物'), ('chara','キャラクター'), ('domae','堂前和希')] %}
                 <a href="{{ url_for('index', category=value or none, search=request.args.get('search') or none, duration=request.args.get('duration') or none, tag=request.args.getlist('tag') or none) }}"
                    {% if request.args.get('category', '') == value %}aria-current="true"{% endif %}>{{ label }}<span class="category-chevron" aria-hidden="true">›</span></a>
             {% endfor %}

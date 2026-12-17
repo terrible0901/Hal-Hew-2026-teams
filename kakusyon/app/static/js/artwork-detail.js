@@ -58,6 +58,52 @@ function pulsePriceDisplay() {
     priceEl.classList.add("is-price-updated");
 }
 
+function showBidToast(message) {
+    let toast = document.getElementById("bid-floating-toast");
+    if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "bid-floating-toast";
+        toast.className = "bid-floating-toast";
+        toast.setAttribute("role", "status");
+        toast.setAttribute("aria-live", "polite");
+        document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.classList.remove("is-visible");
+    void toast.offsetWidth;
+    toast.classList.add("is-visible");
+    window.clearTimeout(toast._hideTimer);
+    toast._hideTimer = window.setTimeout(() => {
+        toast.classList.remove("is-visible");
+    }, 3600);
+}
+
+function updateSubmitLabel(form) {
+    const submitBtn = form?.querySelector("[data-bid-submit]");
+    const amount = form?.elements?.bid_amount;
+    if (!submitBtn || submitBtn.dataset.loggedIn !== "1") return;
+    const val = Number(amount?.value);
+    if (Number.isFinite(val) && val > 0 && !amount.disabled) {
+        submitBtn.textContent = `${val.toLocaleString("ja-JP")}pt で入札する`;
+    } else {
+        submitBtn.textContent = "この金額で入札する";
+    }
+}
+
+function syncQuickStepPreviews(currentPrice, disabled) {
+    const form = document.querySelector("[data-bid-form]");
+    const max = Number(form?.elements?.bid_amount?.max) || 2147483647;
+    quickStepButtons.forEach((btn) => {
+        btn.disabled = disabled;
+        const step = Number(btn.dataset.bidStep) || 0;
+        const preview = btn.querySelector("[data-bid-preview]");
+        if (preview && Number.isFinite(currentPrice)) {
+            const target = Math.min(max, currentPrice + step);
+            preview.textContent = `${target.toLocaleString("ja-JP")}pt`;
+        }
+    });
+}
+
 function syncBidPriceUI(newPrice, remaining = 1) {
     const priceEl = document.querySelector("[data-auction-price]");
     if (priceEl) {
@@ -79,7 +125,8 @@ function syncBidPriceUI(newPrice, remaining = 1) {
         amount.value = amount.disabled ? "" : String(newPrice + 1);
         const submitBtn = form.querySelector('button[type="submit"]');
         if (submitBtn) submitBtn.disabled = amount.disabled;
-        quickStepButtons.forEach((btn) => { btn.disabled = amount.disabled; });
+        syncQuickStepPreviews(Number(newPrice), amount.disabled);
+        updateSubmitLabel(form);
     }
 }
 
@@ -173,6 +220,7 @@ confirmButton.addEventListener("click", async () => {
             );
         }
         setBidMessage({ success: parts.join("") });
+        showBidToast(`「${artworkTitle}」に ${Number(payload.current_price).toLocaleString("ja-JP")}pt で入札しました！`);
     } catch {
         dialog.close();
         setBidMessage({ error: "通信エラーが発生しました。最新価格を確認して再度お試しください。" });
@@ -217,6 +265,12 @@ function updateLeadBadge(winnerId, wasLeading) {
     }
 }
 
+const bidForm = document.querySelector("[data-bid-form]");
+if (bidForm?.elements?.bid_amount) {
+    bidForm.elements.bid_amount.addEventListener("input", () => updateSubmitLabel(bidForm));
+    updateSubmitLabel(bidForm);
+}
+
 quickStepButtons.forEach((button) => {
     button.addEventListener("click", () => {
         const form = button.closest("[data-bid-form]");
@@ -225,10 +279,12 @@ quickStepButtons.forEach((button) => {
         const step = Number(button.dataset.bidStep) || 0;
         const min = Number(amount.min) || 1;
         const max = Number(amount.max) || 2147483647;
-        const base = Number(amount.value) || (min - 1);
-        const next = Math.min(max, Math.max(min, base + step));
+        const seenPrice = Number(form.elements.seen_price?.value);
+        const currentPrice = Number.isFinite(seenPrice) ? seenPrice : Math.max(0, min - 1);
+        const next = Math.min(max, Math.max(min, currentPrice + step));
         amount.value = String(next);
-        amount.dispatchEvent(new Event("input", { bubbles: true }));
+        updateSubmitLabel(form);
+        form.requestSubmit();
     });
 });
 

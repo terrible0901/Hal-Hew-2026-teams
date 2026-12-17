@@ -1048,7 +1048,41 @@ export async function initDrawingPage() {
 
     element("ink-amount-text").textContent = settings.amount + "%";
 
+    const modeBadge = element("studio-mode-badge");
+    if (modeBadge) {
+      modeBadge.textContent = pro ? "PRO STUDIO" : "SIMPLE";
+    }
+    const swatch = element("studio-active-swatch");
+    if (swatch) {
+      swatch.style.background = settings.color;
+    }
+    const activeTool = ["eraser", "bucket", "select", "eyedropper", "ink"].includes(
+      settings.tool,
+    )
+      ? settings.tool
+      : "pen";
+    shell.dataset.activeTool = activeTool;
 
+    const toolMeta = {
+      pen: ["ペン", "種類・太さ・色を選んで描きます"],
+      eraser: ["消しゴム", "太さを選んでドラッグで消去します"],
+      bucket: ["バケツ", "色を選んで、塗りたい領域をクリックします"],
+      select: ["切り取り・回転", "ドラッグで範囲を指定し、移動や回転後に適用します"],
+      eyedropper: ["スポイト", "キャンバスをクリックして色を吸い取ります"],
+      ink: ["水中インクアート", "拡散タイプと量を選んでキャンバスに垂らします"],
+    };
+    const [toolTitle, toolDesc] = toolMeta[activeTool] || toolMeta.pen;
+    const toolLabel = element("studio-active-tool-label");
+    if (toolLabel) {
+      toolLabel.textContent = toolTitle;
+    }
+    const proHeadTitle = document.getElementById("pro-tool-head-title");
+    if (proHeadTitle) proHeadTitle.textContent = toolTitle;
+    const proHeadDesc = document.getElementById("pro-tool-head-desc");
+    if (proHeadDesc) proHeadDesc.textContent = toolDesc;
+    all("[data-rail-tool]").forEach((button) => {
+      pressed(button, activeTool === button.dataset.railTool);
+    });
 
     renderPicker();
 
@@ -1848,6 +1882,9 @@ export async function initDrawingPage() {
 
     element("undo-button").disabled = !enabled;
     element("redo-button").disabled = !enabled || !engine.redoHistory.length;
+    all("[data-studio-undo]").forEach((btn) => { btn.disabled = !enabled; });
+    all("[data-studio-redo]").forEach((btn) => { btn.disabled = !enabled || !engine.redoHistory.length; });
+    all("[data-rail-tool]").forEach((btn) => { btn.disabled = !enabled; });
 
 
 
@@ -2781,6 +2818,37 @@ export async function initDrawingPage() {
 
   );
 
+  all("[data-studio-undo]").forEach((btn) =>
+    btn.addEventListener("click", () => element("undo-button").click()),
+  );
+  all("[data-studio-redo]").forEach((btn) =>
+    btn.addEventListener("click", () => element("redo-button").click()),
+  );
+  all("[data-rail-tool]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!sessionEnabled()) return;
+      const targetTool = btn.dataset.railTool;
+      if (settings.tool === targetTool) return;
+      if (targetTool === "eraser") {
+        element("eraser-button").click();
+      } else if (targetTool === "bucket") {
+        element("bucket-button")?.click();
+      } else if (targetTool === "select") {
+        element("selection-button")?.click();
+      } else if (targetTool === "eyedropper") {
+        element("eyedropper-button")?.click();
+      } else if (targetTool === "ink") {
+        changeTools(() => {
+          settings.tool = "ink";
+        });
+      } else {
+        changeTools(() => {
+          settings.tool = "pen";
+        });
+      }
+    });
+  });
+
 
 
   element("normal-clear-button").addEventListener("click", () => {
@@ -3211,55 +3279,57 @@ export async function initDrawingPage() {
 
 
   window.addEventListener("keydown", (event) => {
-
-    if (
-
-      !sessionEnabled() ||
-
-      event.isComposing ||
-
-      event.altKey ||
-
-      event.shiftKey ||
-
-      !(event.ctrlKey || event.metaKey) ||
-
-      event.key.toLowerCase() !== "z"
-
-    )
-
-      return;
-
-
+    if (!sessionEnabled() || event.isComposing || event.altKey) return;
 
     const target = event.target;
-
-
-
     if (
-
       target instanceof HTMLElement &&
-
       (target.isContentEditable ||
-
         target.closest(
-
           'input,textarea,select,[contenteditable]:not([contenteditable="false"])',
-
         ))
-
     )
-
       return;
 
+    const key = event.key.toLowerCase();
+    if (event.ctrlKey || event.metaKey) {
+      if (key === "z" && !event.shiftKey) {
+        event.preventDefault();
+        undoDrawing();
+      } else if (key === "y" || (key === "z" && event.shiftKey)) {
+        event.preventDefault();
+        element("redo-button")?.click();
+      }
+      return;
+    }
 
-
-    event.preventDefault();
-
-
-
-    undoDrawing();
-
+    if (event.shiftKey) return;
+    if (key === "b") {
+      event.preventDefault();
+      changeTools(() => { settings.tool = "pen"; });
+    } else if (key === "e") {
+      event.preventDefault();
+      element("eraser-button")?.click();
+    } else if (key === "g") {
+      event.preventDefault();
+      element("bucket-button")?.click();
+    } else if (key === "m") {
+      event.preventDefault();
+      element("selection-button")?.click();
+    } else if (key === "i") {
+      event.preventDefault();
+      element("eyedropper-button")?.click();
+    } else if (pro && (key === "[" || key === "]")) {
+      event.preventDefault();
+      const idx = brushWidths.findIndex((item) => item.width === settings.width);
+      const nextIdx =
+        idx < 0
+          ? 0
+          : Math.max(0, Math.min(brushWidths.length - 1, idx + (key === "]" ? 1 : -1)));
+      changeTools(() => {
+        settings.width = brushWidths[nextIdx].width;
+      });
+    }
   });
 
 

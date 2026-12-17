@@ -429,6 +429,17 @@ if (publishForm && publishButton) {
       }
 
       clearDraftStorage();
+      try {
+        sessionStorage.setItem(
+          "artoak.pendingToast",
+          JSON.stringify({
+            category: "success",
+            message: `「${title}」を出品しました！`,
+          }),
+        );
+      } catch {
+        // Ignore storage errors if sessionStorage is unavailable.
+      }
       navigating = true;
       const destination =
         typeof payload.redirect === "string" && payload.redirect

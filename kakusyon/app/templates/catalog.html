@@ -6,11 +6,11 @@
 {% block content %}
 <div class="catalog">
     {% set ads = [
-        ('理科', 'img/science-ad.png', '先生と一緒にカラフルな実験を楽しむ子どもたち'),
-        ('アート', 'img/ads/art-workshop.png', '水彩絵の具と筆を使って制作するアトリエ'),
-        ('音楽', 'img/ads/music-session.png', '青い照明に包まれたギターとキーボードのステージ'),
-        ('写真', 'img/ads/photo-gallery.png', '海や山の写真を展示した明るいギャラリー'),
-        ('カフェ', 'img/ads/campus-cafe.png', 'いちごタルトとアイスラテが並ぶカフェのテーブル')
+        ('ART OAK', 'img/ads/artoak-guide.png', 'ART OAK 描く楽しさを、価値に。描いて額装・出品・入札できる参加型アートオークション'),
+        ('999教室 上映中', 'img/ads/film-ad-999.png', '999教室で上映中『シン・ゴジラ』特別上映会'),
+        ('302教室 上映中', 'img/ads/film-ad-302.png', '302教室で上映中『君の名は。』特別上映会'),
+        ('504教室 上映中', 'img/ads/film-ad-504.png', '504教室で上映中『THE FIRST SLAM DUNK』特別上映会'),
+        ('208教室 上映中', 'img/ads/film-ad-208.png', '208教室で上映中『千と千尋の神隠し』特別上映会')
     ] %}
     <section class="advertisements" aria-label="広告">
         <div class="banner">
@@ -53,7 +53,7 @@
             </div>
             <div class="catalog-controls">
                 <div class="duration-tabs" role="group" aria-label="描画時間">
-                    {% for value, label in [('', '全商品'), ('30', '30秒'), ('60', '1分'), ('3600', '1時間')] %}
+                    {% for value, label in [('', 'すべての作品'), ('30', '30秒'), ('60', '1分'), ('3600', '1時間')] %}
                         <a href="{{ url_for('index', duration=value or none, category=request.args.get('category') or none, search=request.args.get('search') or none, tag=request.args.getlist('tag') or none) }}"
                            {% if value == duration %}aria-current="true"{% endif %}>{{ label }}</a>
                     {% endfor %}
